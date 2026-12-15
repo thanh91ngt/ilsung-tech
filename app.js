@@ -25,7 +25,7 @@ let lastReportRows=[],lastReportMeta=null;
 let lastTaRows=[],lastTaMeta=null;
 let lastRiskRows=[];
 const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3","Test DMC","Test WLT","Test VSWR","Test Vision"];
-let lastPmRows=[];
+let lastPmRows=[];\nlet lastRecoveryRows=[];
 function renderStagePanel(){
  $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>'<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"></td>').join('')+'</tr>').join('')||'<tr><td colspan="9">Chưa có Line.</td></tr>';
  $('stageRows').querySelectorAll('[data-stage]').forEach(el=>el.addEventListener('change',e=>{const l=lines.find(x=>x.id===e.target.dataset.line);if(!l)return;const v=e.target.value.trim();l.stageActuals[e.target.dataset.stage]=v===''?null:Math.max(0,Math.floor(Number(v)||0));renderStageFlow();updateProductionManager();updateProductionRecovery()}));
@@ -83,12 +83,22 @@ function updateProductionRecovery(){
   const rate=hours>0&&shortfall!==null?shortfall/hours:null;
   const info=analyzeStages(l);
   const action=shortfall===null?'Nhập sản lượng Test Vision':shortfall===0?'Duy trì nhịp sản xuất':info.candidate?'Ưu tiên xử lý '+info.candidate:'Bố trí bù sản lượng và theo dõi Scan';
-  return {line:l.line_name,targetEnd,actual,shortfall,rate,action};
- });
- $('recoveryRows').innerHTML=rows.length?rows.map(r=>'<tr><td>'+esc(r.line)+'</td><td>'+fmt(r.targetEnd)+'</td><td>'+(r.actual===null?'—':fmt(r.actual))+'</td><td class="'+(r.shortfall>0?'negative':'positive')+'">'+(r.shortfall===null?'Chưa có dữ liệu':fmt(r.shortfall))+'</td><td>'+(r.rate===null?'Nhập giờ còn lại':fmt(r.rate)+'/giờ')+'</td><td>'+esc(r.action)+'</td></tr>').join(''):'<tr><td colspan="6" class="muted">Chưa có Line.</td></tr>';
+  const priority=shortfall===null?2:shortfall>0?0:1;
+  return {line:l.line_name,targetEnd,actual,shortfall,rate,action,priority};
+ }).sort((a,b)=>a.priority-b.priority||(b.shortfall||0)-(a.shortfall||0));
+ lastRecoveryRows=rows;
+ $('recoveryRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.line)+'</td><td>'+fmt(r.targetEnd)+'</td><td>'+(r.actual===null?'—':fmt(r.actual))+'</td><td class="'+(r.shortfall>0?'negative':'positive')+'">'+(r.shortfall===null?'Chưa có dữ liệu':fmt(r.shortfall))+'</td><td>'+(r.rate===null?'Nhập giờ còn lại':fmt(r.rate)+'/giờ')+'</td><td>'+esc(r.action)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Chưa có Line.</td></tr>';
  const known=rows.filter(r=>r.shortfall!==null),total=known.reduce((n,r)=>n+r.shortfall,0);
  $('recoveryKpis').innerHTML='<div class="kpi">Tổng sản lượng cần bù<b>'+fmt(total)+'</b><span class="muted">So với Target cuối ca</span></div><div class="kpi">Line thiếu sản lượng<b class="negative">'+known.filter(r=>r.shortfall>0).length+'</b><span class="muted">Dựa trên Test Vision</span></div><div class="kpi">Line chưa có Vision<b>'+rows.filter(r=>r.actual===null).length+'</b><span class="muted">Chưa thể lập kế hoạch bù</span></div><div class="kpi">Giờ còn lại được khai báo<b>'+fmt(hours)+'</b><span class="muted">Dùng để tính sản lượng cần/giờ</span></div>';
  $('recoveryStatus').textContent=hours>0?'Tốc độ cần đạt = sản lượng còn thiếu / số giờ còn lại do người dùng nhập.':'Nhập số giờ còn lại để tính tốc độ sản lượng cần đạt mỗi giờ. Target dùng công thức UPH × thời gian sản xuất tại checkpoint cuối; không tự giả định thời gian còn lại.';
+}
+function exportProductionRecovery(){
+ if(!lastRecoveryRows.length){$('recoveryStatus').textContent='Chưa có dữ liệu để xuất.';return}
+ const rows=[['Ngày','Ca','Giờ còn lại','Ưu tiên','Line','Target cuối ca','Test Vision','Sản lượng cần bù','Sản lượng cần/giờ','Hành động']];
+ lastRecoveryRows.forEach((r,i)=>rows.push([currentDay?.production_date||$('prodDate').value,$('shift').value,$('recoveryHours').value,i+1,r.line,r.targetEnd,r.actual??'',r.shortfall??'',r.rate??'',r.action]));
+ const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='production-recovery-'+(currentDay?.production_date||$('prodDate').value)+'.csv';a.click();URL.revokeObjectURL(url);
 }
 function getLatestScan(line){
  for(let cp=2;cp>=0;cp--){const value=Number(line.checkpoints[cp]?.scan||0);if(value>0)return {cp,actual:value};}
@@ -194,7 +204,7 @@ function exportPeriodReport(){
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='production-report-'+lastReportMeta.from+'-'+lastReportMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
 }
-$('recoveryHours').onchange=updateProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;
+$('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':'User');isAdminUser=profile.role==='admin';if(isAdminUser){$('accessPanel').classList.remove('hidden');$('addLine').classList.remove('hidden');await loadAccessPanel()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden')}await loadDay()}
 sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
