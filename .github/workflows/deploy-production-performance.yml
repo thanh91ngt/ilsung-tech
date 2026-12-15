@@ -35,8 +35,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check JavaScript syntax
-        run: node --check app.js
+      - name: Check JavaScript syntax and mirrored files
+        run: |
+          node --check app.js
+          node --check production-performance/app.js
+          cmp --silent app.js production-performance/app.js
+          cmp --silent index.html production-performance/index.html
 
       - name: Prepare website files
         run: |
