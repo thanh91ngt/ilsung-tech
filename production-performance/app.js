@@ -84,8 +84,12 @@ function updateProductionManager(){
   const targetValue=chosen?Number(chosen.target||target(cp,l)||0):0,press=chosen?Number(chosen.machine_press||0):0,scan=chosen?Number(chosen.scan||0):0;
   const attainment=targetValue>0?scan/targetValue*100:0,gap=press-scan;
   const status=!chosen?'Chưa có dữ liệu':scan===0?'Chưa có Scan':attainment<90?'Sản lượng thấp':attainment<100?'Cần theo dõi':'Đạt tiến độ';
+  const issueList=(lastIssueRows||[]).filter(x=>x.line_name===l.line_name),openIssues=issueList.filter(x=>x.status!=='resolved');
+  const issueCategories=new Map();openIssues.forEach(x=>{const k=x.category||'Khác',v=issueCategories.get(k)||{count:0,qty:0};v.count++;v.qty+=Number(x.affected_qty||0);issueCategories.set(k,v)});
+  const topIssue=[...issueCategories.entries()].sort((a,b)=>b[1].qty-a[1].qty||b[1].count-a[1].count)[0];
+  const issueSummary=topIssue?topIssue[0]+' ('+topIssue[1].count+')':'—';
   const stageInfo=analyzeStages(l),bottleneck=!!stageInfo.candidate;
-  return {line:l.line_name,model:l.model,cp,target:targetValue,press,scan,attainment,gap,status,bottleneck,stageCandidate:stageInfo.candidate,stageCount:stageInfo.count,stageGap:stageInfo.maxGap};
+  return {line:l.line_name,model:l.model,cp,target:targetValue,press,scan,attainment,gap,status,bottleneck,stageCandidate:stageInfo.candidate,stageCount:stageInfo.count,stageGap:stageInfo.maxGap,openIssues:openIssues.length,issueSummary};
  }).sort((a,b)=>{
   const rank=x=>x.bottleneck?0:x.status==='Sản lượng thấp'?1:x.status==='Chưa có Scan'?2:x.status==='Cần theo dõi'?3:4;
   return rank(a)-rank(b)||a.attainment-b.attainment;
@@ -94,7 +98,7 @@ function updateProductionManager(){
  const valid=rows.filter(r=>r.cp>=0),sumTarget=valid.reduce((s,r)=>s+r.target,0),sumScan=valid.reduce((s,r)=>s+r.scan,0),sumPress=valid.reduce((s,r)=>s+r.press,0);
  const low=rows.filter(r=>r.status==='Sản lượng thấp').length,bottle=rows.filter(r=>r.bottleneck).length,stageMissing=rows.filter(r=>(r.stageCount||0)<2).length;
  $('pmKpis').innerHTML=`<div class="kpi">Tổng Scan<b>${fmt(sumScan)}</b><span class="muted">Theo mốc Scan mới nhất của từng Line</span></div><div class="kpi">Hoàn thành Target<b>${fmt(sumTarget?sumScan/sumTarget*100:0)}%</b><span class="muted">Target ${fmt(sumTarget)}</span></div><div class="kpi">Line sản lượng thấp<b class="negative">${low}</b><span class="muted">Dưới 90% Target tại mốc hiện tại</span></div><div class="kpi">Nghi vấn Bottleneck<b class="negative">${bottle}</b><span class="muted">Dựa trên số liệu công đoạn</span></div><div class="kpi">Tổng Máy ép<b>${fmt(sumPress)}</b><span class="muted">Theo cùng mốc được chọn</span></div><div class="kpi">Thiếu dữ liệu công đoạn<b>${stageMissing}</b><span class="muted">Cần ít nhất 2 công đoạn/Line</span></div>`;
- $('pmRows').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.line)}</td><td>${esc(r.model||'—')}</td><td>${r.cp<0?'—':['11h/23h','14h/02h','16h/04h'][r.cp]}</td><td>${fmt(r.target)}</td><td>${fmt(r.press)}</td><td>${fmt(r.scan)}</td><td>${fmt(r.attainment)}%</td><td class="${r.gap>0?'negative':'positive'}">${fmt(r.gap)}</td><td class="${r.stageCandidate?'negative':''}">${r.stageCandidate?esc(r.stageCandidate):'Chưa đủ dữ liệu'}</td><td class="${r.bottleneck?'negative':r.status==='Đạt tiến độ'?'positive':''}">${r.bottleneck?'Nghi vấn Bottleneck':r.status}</td></tr>`).join(''):'<tr><td colspan="11" class="muted">Không có Line được cấp quyền trong ngày/ca này.</td></tr>';
+ $('pmRows').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.line)}</td><td>${esc(r.model||'—')}</td><td>${r.cp<0?'—':['11h/23h','14h/02h','16h/04h'][r.cp]}</td><td>${fmt(r.target)}</td><td>${fmt(r.press)}</td><td>${fmt(r.scan)}</td><td>${fmt(r.attainment)}%</td><td class="${r.gap>0?'negative':'positive'}">${fmt(r.gap)}</td><td class="${r.stageCandidate?'negative':''}">${r.stageCandidate?esc(r.stageCandidate):'Chưa đủ dữ liệu'}</td><td class="${r.openIssues?'negative':''}">${r.openIssues}</td><td>${esc(r.issueSummary)}</td><td class="${r.bottleneck?'negative':r.status==='Đạt tiến độ'?'positive':''}">${r.bottleneck?'Nghi vấn Bottleneck':r.status}</td></tr>`).join(''):'<tr><td colspan="13" class="muted">Không có Line được cấp quyền trong ngày/ca này.</td></tr>';
  $('pmStatus').textContent='Xếp hạng ưu tiên: nghi vấn Bottleneck → dưới 90% Target → chưa có Scan → cần theo dõi → đạt tiến độ. Công đoạn nghi vấn là công đoạn có sản lượng thấp nhất trong các công đoạn đã nhập; cần đối chiếu cùng kỳ trước khi kết luận.';
 }
 
