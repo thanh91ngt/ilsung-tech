@@ -22,6 +22,47 @@ async function loadAccessRows(){try{const userId=$('accessUser').value;if(!userI
 async function loadAccessPanel(){try{const {data:users,error}=await sb.from('profiles').select('id,email,role,approved').order('email');if(error)throw error;$('accessUser').innerHTML=(users||[]).map(u=>'<option value="'+esc(u.id)+'">'+esc(u.email||u.id)+' · '+(u.approved?'Đã duyệt':'Chưa duyệt')+' · '+esc(u.role)+'</option>').join('');const {data:allLines,error:e}=await sb.from('perf_lines').select('line_name').order('line_name');if(e)throw e;const names=[...new Set((allLines||[]).map(x=>x.line_name))].sort((x,y)=>x.localeCompare(y,'vi'));$('accessLine').innerHTML=names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');await loadAccessRows()}catch(e){$('accessStatus').textContent='Lỗi tải danh sách phân quyền: '+e.message}}
 async function grantLineAccess(){try{const userId=$('accessUser').value,lineName=$('accessLine').value;if(!userId||!lineName)throw new Error('Chọn tài khoản và Line trước khi gán.');const {error}=await sb.from('perf_user_line_access').upsert({user_id:userId,line_name:lineName},{onConflict:'user_id,line_name'});if(error)throw error;await loadAccessRows();$('accessStatus').textContent='Đã cấp quyền '+lineName+' cho tài khoản được chọn.'}catch(e){$('accessStatus').textContent='Lỗi cấp quyền: '+e.message}}
 let lastReportRows=[],lastReportMeta=null;
+let lastTaRows=[],lastTaMeta=null;
+async function buildTargetActualReport(){
+ try{
+  const from=$('taFrom').value,to=$('taTo').value,shift=$('taShift').value;
+  if(!from||!to||from>to)throw new Error('Khoảng ngày không hợp lệ.');
+  $('taStatus').textContent='Đang đối chiếu Target và Actual...';
+  let q=sb.from('perf_days').select('id,production_date,shift').gte('production_date',from).lte('production_date',to).order('production_date');
+  if(shift!=='all')q=q.eq('shift',shift);
+  const {data:days,error}=await q;if(error)throw error;
+  const ids=(days||[]).map(d=>d.id),totals=new Map();let grandTarget=0,grandActual=0,reportedDays=0,noScanDays=0;
+  if(ids.length){
+   const {data:ls,error:e}=await sb.from('perf_lines').select('day_id,line_name,perf_checkpoints(checkpoint,target,scan)').in('day_id',ids);
+   if(e)throw e;
+   const dayById=new Map((days||[]).map(d=>[d.id,d]));
+   for(const l of (ls||[])){
+    const cps=l.perf_checkpoints||[];
+    const order=['16h_4h','14h_2h','11h_23h'];
+    const chosen=order.map(k=>cps.find(c=>c.checkpoint===k)).find(c=>Number(c?.scan||0)>0)||cps.find(c=>c.checkpoint==='16h_4h');
+    if(!chosen)continue;
+    const target=Number(chosen.target||0),actual=Number(chosen.scan||0),d=dayById.get(l.day_id);
+    const row=totals.get(l.line_name)||{line:l.line_name,days:0,target:0,actual:0,noScan:0};
+    row.days++;row.target+=target;row.actual+=actual;if(actual===0)row.noScan++;
+    totals.set(l.line_name,row);grandTarget+=target;grandActual+=actual;reportedDays++;if(actual===0)noScanDays++;
+   }
+  }
+  lastTaRows=[...totals.values()].map(r=>({...r,variance:r.actual-r.target,attainment:r.target>0?r.actual/r.target*100:0,status:r.actual===0?'Chưa nhập Scan':r.actual>=r.target?'Đạt Target':'Chưa đạt'})).sort((a,b)=>a.attainment-b.attainment);
+  lastTaMeta={from,to,shift};
+  const attainment=grandTarget?grandActual/grandTarget*100:0,variance=grandActual-grandTarget;
+  $('taKpis').innerHTML=`<div class="kpi">Tổng Target<b>${fmt(grandTarget)}</b><span class="muted">Trong kỳ báo cáo</span></div><div class="kpi">Tổng Actual<b>${fmt(grandActual)}</b><span class="muted">Scan được ghi nhận</span></div><div class="kpi">Mức hoàn thành<b>${fmt(attainment)}%</b><span class="muted">${variance>=0?'Vượt ':'Thiếu '}${fmt(Math.abs(variance))} sản phẩm</span></div><div class="kpi">Line chưa nhập Scan<b>${lastTaRows.filter(r=>r.noScan===r.days).length}</b><span class="muted">${noScanDays} lượt Line/ngày chưa có Scan</span></div>`;
+  $('taRows').innerHTML=lastTaRows.length?lastTaRows.map(r=>`<tr><td>${esc(r.line)}</td><td>${r.days}</td><td>${fmt(r.target)}</td><td>${fmt(r.actual)}</td><td class="${r.variance>=0?'positive':'negative'}">${r.variance>=0?'+':''}${fmt(r.variance)}</td><td>${fmt(r.attainment)}%</td><td class="${r.status==='Đạt Target'?'positive':r.status==='Chưa đạt'?'negative':'muted'}">${r.status}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">Không có Line có quyền truy cập trong khoảng ngày đã chọn.</td></tr>';
+  $('taStatus').textContent='Đã đối chiếu '+reportedDays+' lượt Line/ngày trong '+(days||[]).length+' ngày/ca. Kết quả chỉ bao gồm Line tài khoản được phép xem.';
+ }catch(e){$('taStatus').textContent='Lỗi đối chiếu: '+e.message}
+}
+function exportTargetActualCsv(){
+ if(!lastTaMeta){$('taStatus').textContent='Hãy chạy đối chiếu trước khi xuất.';return}
+ const rows=[['Từ ngày','Đến ngày','Ca','Line','Số ngày','Target','Actual Scan','Chênh lệch','Đạt (%)','Trạng thái']];
+ lastTaRows.forEach(r=>rows.push([lastTaMeta.from,lastTaMeta.to,lastTaMeta.shift,r.line,r.days,r.target,r.actual,r.variance,r.attainment.toFixed(1),r.status]));
+ const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='target-actual-'+lastTaMeta.from+'-'+lastTaMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
+}
 async function buildPeriodReport(){
  try{
   const from=$('reportFrom').value,to=$('reportTo').value,shift=$('reportShift').value;
@@ -59,6 +100,6 @@ function exportPeriodReport(){
  a.href=url;a.download='production-report-'+lastReportMeta.from+'-'+lastReportMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
 }
 $('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;
-$('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
+$('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':'User');isAdminUser=profile.role==='admin';if(isAdminUser){$('accessPanel').classList.remove('hidden');$('addLine').classList.remove('hidden');await loadAccessPanel()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden')}await loadDay()}
 sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
