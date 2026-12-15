@@ -1,5 +1,5 @@
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
-const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
+const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[];const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
 function msg(t){$('dayStatus').textContent=t}function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}
 function hoursAt(cp){return cp===0?3:cp===1?6:8}function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=line.meal_minutes/60;if(cp===2)h-=10/60;return Math.max(0,h)}
