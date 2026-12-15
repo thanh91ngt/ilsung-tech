@@ -1,4 +1,4 @@
-name: Deploy Production Performance to GitHub Pages # mirrored files are validated before publishing
+name: Deploy Production Performance to GitHub Pages # mirrored files are validated before publishing; retry after fixing loadDay syntax
 
 on:
   push:
