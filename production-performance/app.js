@@ -41,7 +41,7 @@ function target(cp,line){return Math.floor(line.uph*productiveHours(cp,line))}
 function pct(a,b){return b>0?(a/b*100):0}
 function remainingProductive(cp,line){let remaining=9-hoursAt(cp);if(cp<1)remaining-=line.meal_minutes/60;return Math.max(0,remaining)}
 function forecast(line){let cp=line.checkpoints[2].scan>0?2:line.checkpoints[1].scan>0?1:line.checkpoints[0].scan>0?0:-1;if(cp<0)return 0;let actual=Number(line.checkpoints[cp].scan||0);return Math.round(actual+Number(line.uph||0)*(remainingProductive(cp,line)+Number(line.ot_hours||0)))}
-function normalizeExcelHeader(v){return String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
+function normalizeExcelHeader(v){return String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
 function parseExcelNumber(v,label,row,required=false){
  if(v===undefined||v===null||String(v).trim()===''){if(required)throw Error('Dòng '+row+': thiếu '+label);return 0}
  const n=Number(String(v).replace(',','.'));
@@ -60,7 +60,7 @@ function previewLineExcel(){
     if(matrix.length<2)throw Error('File không có dòng dữ liệu.');
     const headers=matrix[0].map(normalizeExcelHeader);
     const find=(...names)=>headers.findIndex(h=>names.includes(h));
-    const cLine=find('line','linename','tenline','daychuyen'),cModel=find('model','mahang','sanpham'),cUph=find('uph','nangsuatgio','targetuph'),cMeal=find('an','thoigianan','mealminutes','meal'),cOt=find('ot','othours','tangca');
+    const cLine=find('line','linename','tenline','daychuyen'),cModel=find('model','mahang','sanpham'),cUph=find('uph','nangsuatgio','targetuph'),cMeal=find('an','thoigianan','thoigiananphut','mealminutes','meal'),cOt=find('ot','othours','tangca','tangcagio');
     if(cLine<0||cUph<0)throw Error('Cần có ít nhất hai cột: Line và UPH. Có thể thêm Model, Ăn, OT.');
     const existing=new Set(lines.map(l=>String(l.line_name).trim().toLowerCase()));
     const seen=new Set();excelImportRows=[];
