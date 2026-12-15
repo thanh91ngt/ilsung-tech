@@ -54,7 +54,7 @@ function exportPeriodReport(){
  if(!lastReportMeta){$('reportStatus').textContent='Hãy tạo báo cáo trước khi xuất.';return}
  const rows=[['Từ ngày','Đến ngày','Ca','Line','Số ngày có dữ liệu','Tổng Scan','Trung bình/ngày','Tỷ trọng']];
  lastReportRows.forEach(r=>rows.push([lastReportMeta.from,lastReportMeta.to,lastReportMeta.shift,r.line,r.days,r.scan,r.avg.toFixed(2),r.share.toFixed(2)+'%']));
- const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='production-report-'+lastReportMeta.from+'-'+lastReportMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
 }
