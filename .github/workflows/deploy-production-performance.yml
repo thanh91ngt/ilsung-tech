@@ -5,6 +5,8 @@ on:
     branches:
       - main
     paths:
+      - "index.html"
+      - "app.js"
       - "production-performance/**"
       - ".github/workflows/deploy-production-performance.yml"
   workflow_dispatch:
@@ -34,7 +36,12 @@ jobs:
           node-version: 22
 
       - name: Check JavaScript syntax
-        run: node --check production-performance/app.js
+        run: node --check app.js
+
+      - name: Prepare website files
+        run: |
+          mkdir -p dist
+          cp index.html app.js dist/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -42,7 +49,7 @@ jobs:
       - name: Upload application files
         uses: actions/upload-pages-artifact@v4
         with:
-          path: production-performance
+          path: dist
 
       - name: Deploy to GitHub Pages
         id: deployment
