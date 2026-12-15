@@ -1,4 +1,4 @@
-name: Deploy Production Performance to GitHub Pages
+name: Deploy Production Performance to GitHub Pages # mirrored files are validated before publishing
 
 on:
   push:
