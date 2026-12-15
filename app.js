@@ -21,7 +21,44 @@ async function compare(){try{let a=$('compare1').value,b=$('compare2').value,sh=
 async function loadAccessRows(){try{const userId=$('accessUser').value;if(!userId)return;const {data,error}=await sb.from('perf_user_line_access').select('line_name').eq('user_id',userId).order('line_name');if(error)throw error;$('accessRows').innerHTML=(data||[]).length?data.map(x=>'<tr><td>'+esc(x.line_name)+'</td><td><button class="danger" data-revoke-line="'+esc(x.line_name)+'">Gỡ quyền</button></td></tr>').join(''):'<tr><td colspan="2" class="muted">Tài khoản chưa được gán Line riêng.</td></tr>';document.querySelectorAll('[data-revoke-line]').forEach(btn=>btn.onclick=async()=>{const {error}=await sb.from('perf_user_line_access').delete().eq('user_id',userId).eq('line_name',btn.dataset.revokeLine);if(error){$('accessStatus').textContent='Lỗi gỡ quyền: '+error.message;return}await loadAccessRows();$('accessStatus').textContent='Đã gỡ quyền truy cập Line.'})}catch(e){$('accessStatus').textContent='Lỗi tải phân quyền: '+e.message}}
 async function loadAccessPanel(){try{const {data:users,error}=await sb.from('profiles').select('id,email,role,approved').order('email');if(error)throw error;$('accessUser').innerHTML=(users||[]).map(u=>'<option value="'+esc(u.id)+'">'+esc(u.email||u.id)+' · '+(u.approved?'Đã duyệt':'Chưa duyệt')+' · '+esc(u.role)+'</option>').join('');const {data:allLines,error:e}=await sb.from('perf_lines').select('line_name').order('line_name');if(e)throw e;const names=[...new Set((allLines||[]).map(x=>x.line_name))].sort((x,y)=>x.localeCompare(y,'vi'));$('accessLine').innerHTML=names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');await loadAccessRows()}catch(e){$('accessStatus').textContent='Lỗi tải danh sách phân quyền: '+e.message}}
 async function grantLineAccess(){try{const userId=$('accessUser').value,lineName=$('accessLine').value;if(!userId||!lineName)throw new Error('Chọn tài khoản và Line trước khi gán.');const {error}=await sb.from('perf_user_line_access').upsert({user_id:userId,line_name:lineName},{onConflict:'user_id,line_name'});if(error)throw error;await loadAccessRows();$('accessStatus').textContent='Đã cấp quyền '+lineName+' cho tài khoản được chọn.'}catch(e){$('accessStatus').textContent='Lỗi cấp quyền: '+e.message}}
+let lastReportRows=[],lastReportMeta=null;
+async function buildPeriodReport(){
+ try{
+  const from=$('reportFrom').value,to=$('reportTo').value,shift=$('reportShift').value;
+  if(!from||!to||from>to)throw new Error('Khoảng ngày không hợp lệ.');
+  $('reportStatus').textContent='Đang tổng hợp dữ liệu...';
+  let q=sb.from('perf_days').select('id,production_date,shift').gte('production_date',from).lte('production_date',to).order('production_date');
+  if(shift!=='all')q=q.eq('shift',shift);
+  const {data:days,error}=await q;if(error)throw error;
+  const ids=(days||[]).map(d=>d.id);let lineTotals=new Map(),activeDays=new Set(),grand=0;
+  if(ids.length){
+   const {data:ls,error:e}=await sb.from('perf_lines').select('day_id,line_name,perf_checkpoints(checkpoint,scan)').in('day_id',ids);
+   if(e)throw e;
+   const dayMeta=new Map((days||[]).map(d=>[d.id,d]));
+   for(const l of (ls||[])){
+    const order=['16h_4h','14h_2h','11h_23h'];
+    const latest=order.map(k=>l.perf_checkpoints?.find(c=>c.checkpoint===k)).find(c=>Number(c?.scan||0)>0);
+    const value=Number(latest?.scan||0);if(!value)continue;
+    const key=l.line_name;const row=lineTotals.get(key)||{line:key,days:new Set(),scan:0,dayKeys:new Set()};
+    const d=dayMeta.get(l.day_id);row.days.add(d.production_date);row.dayKeys.add(d.production_date+'_'+d.shift);row.scan+=value;lineTotals.set(key,row);activeDays.add(d.production_date);grand+=value;
+   }
+  }
+  lastReportRows=[...lineTotals.values()].map(r=>({line:r.line,days:r.days.size,scan:r.scan,avg:r.days.size?r.scan/r.days.size:0,share:grand?r.scan/grand*100:0})).sort((a,b)=>b.scan-a.scan);
+  lastReportMeta={from,to,shift,days:activeDays.size,total:grand};
+  $('reportKpis').innerHTML=`<div class="kpi">Tổng Scan<b>${fmt(grand)}</b><span class="muted">${from} → ${to}</span></div><div class="kpi">Ngày có sản lượng<b>${activeDays.size}</b><span class="muted">Ngày có ít nhất một Line có Scan</span></div><div class="kpi">Số Line<b>${lastReportRows.length}</b><span class="muted">Trong phạm vi được cấp quyền</span></div><div class="kpi">Trung bình/ngày<b>${fmt(activeDays.size?grand/activeDays.size:0)}</b><span class="muted">Tổng Scan / ngày có dữ liệu</span></div>`;
+  $('reportRows').innerHTML=lastReportRows.length?lastReportRows.map(r=>`<tr><td>${esc(r.line)}</td><td>${r.days}</td><td>${fmt(r.scan)}</td><td>${fmt(r.avg)}</td><td>${fmt(r.share)}%</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Không có dữ liệu Scan trong khoảng đã chọn.</td></tr>';
+  $('reportStatus').textContent='Đã tổng hợp '+(days||[]).length+' ngày/ca; '+lastReportRows.length+' Line có sản lượng.';
+ }catch(e){$('reportStatus').textContent='Lỗi báo cáo: '+e.message}
+}
+function exportPeriodReport(){
+ if(!lastReportMeta){$('reportStatus').textContent='Hãy tạo báo cáo trước khi xuất.';return}
+ const rows=[['Từ ngày','Đến ngày','Ca','Line','Số ngày có dữ liệu','Tổng Scan','Trung bình/ngày','Tỷ trọng']];
+ lastReportRows.forEach(r=>rows.push([lastReportMeta.from,lastReportMeta.to,lastReportMeta.shift,r.line,r.days,r.scan,r.avg.toFixed(2),r.share.toFixed(2)+'%']));
+ const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='production-report-'+lastReportMeta.from+'-'+lastReportMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
+}
 $('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;
-$('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('prodDate').value=today();$('historyTo').value=today();let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
+$('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':'User');isAdminUser=profile.role==='admin';if(isAdminUser){$('accessPanel').classList.remove('hidden');$('addLine').classList.remove('hidden');await loadAccessPanel()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden')}await loadDay()}
 sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
