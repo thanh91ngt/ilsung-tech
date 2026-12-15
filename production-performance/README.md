@@ -1,6 +1,6 @@
 # ILSUNG-Tech Production Performance MVP
 
-Open `index.html` in the `production-performance` folder or deploy this folder as a static Cloudflare Pages site.
+Open the deployed GitHub Pages site: https://thanh91ngt.github.io/ilsung-tech/ (after enabling GitHub Pages with the GitHub Actions source). The deployment workflow publishes the `production-performance` folder whenever that folder changes on `main`.
 
 ## Backend
 - Existing Supabase project: **Manpower** (`otptuwchthyjgvokldbm`).
@@ -21,3 +21,11 @@ Open `index.html` in the `production-performance` folder or deploy this folder a
 - Target checkpoint 3: (elapsed 8 hours − meal duration − 10-minute break) × UPH.
 - Forecast: latest non-zero Scan + observed Scan/hour × (remaining productive shift hours + OT hours). It is an estimate.
 - The 10-minute break is assumed at 15:00–15:10 for day shift and 03:00–03:10 for night shift. Confirm if the night break differs.
+
+## GitHub deployment
+1. Open repository Settings → Pages.
+2. Under Build and deployment → Source, select **GitHub Actions**.
+3. The workflow `.github/workflows/deploy-production-performance.yml` checks `app.js` syntax and deploys this folder on pushes to `main`.
+4. Check the Actions tab. A successful deployment publishes the app at https://thanh91ngt.github.io/ilsung-tech/.
+
+GitHub Pages serves static frontend files only. Authentication and database access are provided by the existing Supabase project. The Supabase anon/publishable key in `app.js` is a public client key; access must remain protected by Supabase RLS. Never place a service-role key in frontend code.
