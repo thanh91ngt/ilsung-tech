@@ -10,6 +10,16 @@
 <div id="app" class="hidden"><section class="panel"><div class="toolbar"><div><label>Ngày sản xuất</label><input id="prodDate" type="date"></div><div><label>Ca</label><select id="shift"><option value="day">Ca ngày · 08:00–17:00</option><option value="night">Ca đêm · 20:00–05:00 hôm sau</option></select></div><div><label>&nbsp;</label><button id="loadDay" class="secondary">Mở ngày</button></div></div><p id="dayStatus" class="status">Chọn ngày và ca để bắt đầu.</p></section><nav id="moduleTabs" class="module-tabs" aria-label="Các chức năng"><button type="button" data-tab-button="input" class="active">Nhập liệu</button><button type="button" data-tab-button="stages">Công đoạn</button><button type="button" data-tab-button="manager">Điều hành</button><button type="button" data-tab-button="risk">Cảnh báo</button><button type="button" data-tab-button="recovery">Bù sản lượng</button><button type="button" data-tab-button="issues">Nhật ký sự cố</button><button type="button" data-tab-button="history">Lịch sử</button><button type="button" data-tab-button="compare">So sánh ngày</button><button type="button" data-tab-button="targetactual">Target vs Actual</button><button type="button" data-tab-button="reports">Báo cáo</button><button type="button" data-tab-button="admin" id="adminTabButton" class="hidden">Quản trị</button></nav>
 <section id="accessPanel" class="panel tab-panel hidden" data-tab="admin"><h2>Phân quyền truy cập Line</h2><p class="muted">Chỉ Admin nhìn thấy khu vực này. Quyền được lưu riêng cho Production Performance.</p><div class="toolbar"><div><label>Tài khoản</label><select id="accessUser"></select></div><div><label>Line</label><select id="accessLine"></select></div><div><label>&nbsp;</label><button id="grantAccess">Gán quyền Line</button></div></div><div class="tablewrap" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th>Line đã cấp</th><th>Thao tác</th></tr></thead><tbody id="accessRows"></tbody></table></div><p id="accessStatus" class="status"></p>
 <div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
+<h2>Thêm tài khoản mới</h2>
+<p class="muted">Nhập email để gửi thư mời tạo tài khoản. Tài khoản mới sẽ ở trạng thái Chưa duyệt cho đến khi Admin phê duyệt.</p>
+<div class="toolbar">
+ <div><label>Email tài khoản</label><input id="newAccountEmail" type="email" placeholder="name@company.com"></div>
+ <div><label>Vai trò ban đầu</label><select id="newAccountRole"><option value="user">User</option><option value="admin">Admin</option></select></div>
+ <div style="min-width:240px"><label>Gán Line (có thể chọn nhiều)</label><select id="newAccountLines" multiple size="4" style="min-width:240px"></select></div>
+ <div><label>&nbsp;</label><button id="createAccountInvite">Tạo tài khoản & gửi thư mời</button></div>
+</div>
+<p id="createAccountStatus" class="status"></p>
+<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
 <h2>Quản lý tài khoản</h2>
 <p class="muted">Duyệt hoặc tạm khóa tài khoản, phân vai trò Admin/User. Không thể tự hạ quyền tài khoản đang đăng nhập hoặc khóa Admin cuối cùng.</p>
 <div class="toolbar" style="justify-content:flex-end;margin-bottom:10px"><button id="reloadAccounts" class="secondary">Tải lại tài khoản</button></div>
