@@ -59,7 +59,7 @@ function exportTargetActualCsv(){
  if(!lastTaMeta){$('taStatus').textContent='Hãy chạy đối chiếu trước khi xuất.';return}
  const rows=[['Từ ngày','Đến ngày','Ca','Line','Số ngày','Target','Actual Scan','Chênh lệch','Đạt (%)','Trạng thái']];
  lastTaRows.forEach(r=>rows.push([lastTaMeta.from,lastTaMeta.to,lastTaMeta.shift,r.line,r.days,r.target,r.actual,r.variance,r.attainment.toFixed(1),r.status]));
- const csv='\\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='target-actual-'+lastTaMeta.from+'-'+lastTaMeta.to+'.csv';a.click();URL.revokeObjectURL(url);
 }
