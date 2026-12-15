@@ -1,4 +1,4 @@
-name: Deploy Production Performance to GitHub Pages # fresh deployment run after resolving duplicate artifact from prior job retry
+name: Deploy Production Performance to GitHub Pages
 
 on:
   push:
@@ -53,8 +53,11 @@ jobs:
       - name: Upload application files
         uses: actions/upload-pages-artifact@v4
         with:
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
