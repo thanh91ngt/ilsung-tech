@@ -1,8 +1,40 @@
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false;const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
-function activateTab(name){document.querySelectorAll('#app .tab-panel').forEach(panel=>{panel.hidden=panel.dataset.tab!==name});document.querySelectorAll('#moduleTabs [data-tab-button]').forEach(button=>{const active=button.dataset.tabButton===name;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active))});try{sessionStorage.setItem('production-active-tab',name)}catch(e){}}
-function initModuleTabs(){const allowed=new Set([...document.querySelectorAll('#app .tab-panel')].map(x=>x.dataset.tab));let initial='input';try{const saved=sessionStorage.getItem('production-active-tab');if(allowed.has(saved))initial=saved}catch(e){}document.querySelectorAll('#moduleTabs [data-tab-button]').forEach(button=>button.addEventListener('click',()=>{if(!button.classList.contains('hidden'))activateTab(button.dataset.tabButton)}));activateTab(initial)}
+function activateTab(name){
+ const panels=[...document.querySelectorAll('#app .tab-panel')];
+ const target=panels.find(panel=>panel.dataset.tab===name);
+ if(!target)return;
+ panels.forEach(panel=>{
+  const active=panel===target;
+  panel.classList.toggle('is-active',active);
+  panel.hidden=!active;
+  panel.style.setProperty('display',active?'block':'none','important');
+  if(active)panel.removeAttribute('aria-hidden');else panel.setAttribute('aria-hidden','true');
+ });
+ document.querySelectorAll('#moduleTabs [data-tab-button]').forEach(button=>{
+  const active=button.dataset.tabButton===name;
+  button.classList.toggle('active',active);
+  button.setAttribute('aria-selected',String(active));
+ });
+ try{sessionStorage.setItem('production-active-tab',name)}catch(e){}
+}
+function initModuleTabs(){
+ const allowed=new Set([...document.querySelectorAll('#app .tab-panel')].map(panel=>panel.dataset.tab));
+ let initial='input';
+ try{const saved=sessionStorage.getItem('production-active-tab');if(allowed.has(saved))initial=saved}catch(e){}
+ const nav=document.getElementById('moduleTabs');
+ if(nav&&!nav.dataset.tabsBound){
+  nav.dataset.tabsBound='1';
+  nav.addEventListener('click',event=>{
+   const button=event.target.closest('[data-tab-button]');
+   if(!button||!nav.contains(button)||button.classList.contains('hidden'))return;
+   event.preventDefault();
+   activateTab(button.dataset.tabButton);
+  });
+ }
+ activateTab(initial);
+}
 function msg(t){$('dayStatus').textContent=t}function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}
 function hoursAt(cp){return cp===0?3:cp===1?6:8}function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=line.meal_minutes/60;return Math.max(0,h)}
 function target(cp,line){return Math.floor(line.uph*productiveHours(cp,line))}
