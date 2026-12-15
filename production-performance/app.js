@@ -49,7 +49,8 @@ let lastReportRows=[],lastReportMeta=null;
 let lastTaRows=[],lastTaMeta=null;
 let lastRiskRows=[];
 const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3","Test DMC","Test WLT","Test VSWR","Test Vision"];
-let lastPmRows=[];\nlet lastRecoveryRows=[];
+let lastPmRows=[];
+let lastRecoveryRows=[];
 function renderStagePanel(){
  $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>'<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"></td>').join('')+'</tr>').join('')||'<tr><td colspan="9">Chưa có Line.</td></tr>';
  $('stageRows').querySelectorAll('[data-stage]').forEach(el=>el.addEventListener('change',e=>{const l=lines.find(x=>x.id===e.target.dataset.line);if(!l)return;const v=e.target.value.trim();l.stageActuals[e.target.dataset.stage]=v===''?null:Math.max(0,Math.floor(Number(v)||0));renderStageFlow();updateProductionManager();updateProductionRecovery()}));
