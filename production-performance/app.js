@@ -1,6 +1,6 @@
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,currentAuthUserId=null;const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,currentAuthUserId=null,excelImportRows=[];const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
 function activateTab(name){
  const panels=[...document.querySelectorAll('#app .tab-panel')];
  const target=panels.find(panel=>panel.dataset.tab===name);
@@ -41,6 +41,80 @@ function target(cp,line){return Math.floor(line.uph*productiveHours(cp,line))}
 function pct(a,b){return b>0?(a/b*100):0}
 function remainingProductive(cp,line){let remaining=9-hoursAt(cp);if(cp<1)remaining-=line.meal_minutes/60;return Math.max(0,remaining)}
 function forecast(line){let cp=line.checkpoints[2].scan>0?2:line.checkpoints[1].scan>0?1:line.checkpoints[0].scan>0?0:-1;if(cp<0)return 0;let actual=Number(line.checkpoints[cp].scan||0);return Math.round(actual+Number(line.uph||0)*(remainingProductive(cp,line)+Number(line.ot_hours||0)))}
+function normalizeExcelHeader(v){return String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
+function parseExcelNumber(v,label,row,required=false){
+ if(v===undefined||v===null||String(v).trim()===''){if(required)throw Error('Dòng '+row+': thiếu '+label);return 0}
+ const n=Number(String(v).replace(',','.'));
+ if(!Number.isFinite(n)||n<0)throw Error('Dòng '+row+': '+label+' phải là số không âm.');
+ return n;
+}
+function previewLineExcel(){
+ try{
+  const file=$('lineExcelFile').files?.[0];if(!file)throw Error('Vui lòng chọn file Excel hoặc CSV.');
+  if(typeof XLSX==='undefined')throw Error('Không tải được thư viện đọc Excel. Hãy tải lại trang.');
+  const reader=new FileReader();
+  reader.onload=()=>{
+   try{
+    const wb=XLSX.read(reader.result,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]];
+    const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+    if(matrix.length<2)throw Error('File không có dòng dữ liệu.');
+    const headers=matrix[0].map(normalizeExcelHeader);
+    const find=(...names)=>headers.findIndex(h=>names.includes(h));
+    const cLine=find('line','linename','tenline','daychuyen'),cModel=find('model','mahang','sanpham'),cUph=find('uph','nangsuatgio','targetuph'),cMeal=find('an','thoigianan','mealminutes','meal'),cOt=find('ot','othours','tangca');
+    if(cLine<0||cUph<0)throw Error('Cần có ít nhất hai cột: Line và UPH. Có thể thêm Model, Ăn, OT.');
+    const existing=new Set(lines.map(l=>String(l.line_name).trim().toLowerCase()));
+    const seen=new Set();excelImportRows=[];
+    matrix.slice(1).forEach((r,i)=>{
+     if(r.every(v=>String(v??'').trim()===''))return;
+     const rowNo=i+2,name=String(r[cLine]??'').trim();
+     if(!name)throw Error('Dòng '+rowNo+': thiếu tên Line.');
+     const key=name.toLowerCase();
+     const model=cModel>=0?String(r[cModel]??'').trim():'';
+     const uph=parseExcelNumber(r[cUph],'UPH',rowNo,true);
+     const meal=cMeal>=0&&String(r[cMeal]).trim()!==''?parseExcelNumber(r[cMeal],'Ăn',rowNo):70;
+     const ot=cOt>=0?parseExcelNumber(r[cOt],'OT',rowNo):0;
+     if(![30,40,60,70].includes(meal))throw Error('Dòng '+rowNo+': thời gian ăn chỉ nhận 30, 40, 60 hoặc 70 phút.');
+     let status='Sẵn sàng nhập';
+     if(existing.has(key))status='Đã tồn tại – bỏ qua';
+     else if(seen.has(key))status='Trùng trong file – bỏ qua';
+     seen.add(key);
+     excelImportRows.push({line_name:name,model,uph,meal_minutes:meal,ot_hours:ot,status});
+    });
+    $('lineExcelRows').innerHTML=excelImportRows.map(x=>'<tr><td>'+esc(x.line_name)+'</td><td>'+esc(x.model)+'</td><td>'+fmt(x.uph)+'</td><td>'+x.meal_minutes+'</td><td>'+fmt(x.ot_hours)+'</td><td>'+esc(x.status)+'</td></tr>').join('')||'<tr><td colspan="6">Không có dữ liệu.</td></tr>';
+    const count=excelImportRows.filter(x=>x.status==='Sẵn sàng nhập').length;
+    $('commitLineExcel').disabled=count===0;
+    $('lineExcelStatus').textContent='Đọc '+excelImportRows.length+' dòng; có '+count+' Line mới đủ điều kiện nhập.';
+   }catch(e){excelImportRows=[];$('commitLineExcel').disabled=true;$('lineExcelStatus').textContent='Lỗi đọc file: '+e.message}
+  };
+  reader.onerror=()=>{$('lineExcelStatus').textContent='Không đọc được file.'};
+  reader.readAsArrayBuffer(file);
+ }catch(e){$('lineExcelStatus').textContent=e.message}
+}
+async function commitLineExcel(){
+ const rows=excelImportRows.filter(x=>x.status==='Sẵn sàng nhập');
+ if(!isAdminUser){$('lineExcelStatus').textContent='Chỉ Admin được nhập Line.';return}
+ if(!currentDay){$('lineExcelStatus').textContent='Hãy mở ngày/ca trước khi nhập.';return}
+ if(!rows.length)return;
+ if(!confirm('Xác nhận thêm '+rows.length+' Line mới vào ngày/ca đang mở? Dữ liệu Line đã tồn tại sẽ không bị thay đổi.'))return;
+ $('commitLineExcel').disabled=true;
+ let added=0,failed=[];
+ try{
+  for(const x of rows){
+   const {data:existing,error:checkError}=await sb.from('perf_lines').select('id').eq('day_id',currentDay.id).ilike('line_name',x.line_name).maybeSingle();
+   if(checkError)throw checkError;
+   if(existing)continue;
+   const {data:line,error}=await sb.from('perf_lines').insert({day_id:currentDay.id,line_name:x.line_name,model:x.model,uph:x.uph,meal_minutes:x.meal_minutes,ot_hours:x.ot_hours,sort_order:lines.length+added}).select().single();
+   if(error){failed.push(x.line_name+': '+error.message);continue}
+   const {error:cpError}=await sb.from('perf_checkpoints').insert(checkpoints.map(checkpoint=>({line_id:line.id,checkpoint,target:0,machine_press:0,scan:0})));
+   if(cpError){failed.push(x.line_name+': tạo mốc dữ liệu lỗi '+cpError.message);continue}
+   added++;
+  }
+  await loadDay();
+  $('lineExcelStatus').textContent='Đã thêm '+added+' Line mới.'+(failed.length?' Có lỗi: '+failed.join(' | '):'');
+  excelImportRows=excelImportRows.map(x=>({...x,status:x.status==='Sẵn sàng nhập'?'Đã xử lý':x.status}));
+  $('commitLineExcel').disabled=true;
+ }catch(e){$('lineExcelStatus').textContent='Lỗi nhập dữ liệu: '+e.message;$('commitLineExcel').disabled=false}
+}
 function makeLine(data={}){return {id:data.id||crypto.randomUUID(),dbid:data.id||null,line_name:data.line_name||`Line ${lines.length+1}`,model:data.model||'',uph:Number(data.uph||0),meal_minutes:Number(data.meal_minutes||70),ot_hours:Number(data.ot_hours||0),checkpoints:data.checkpoints||checkpoints.map(()=>({target:0,machine_press:0,scan:0})),stageActuals:data.stageActuals||{}}}
 function render(){ $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>`<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}"></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${c.scan}"></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`).join('')}<td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><b>${fmt(forecast(l))}</b></td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(e.target.value||0);else l[f]=e.target.value;render()}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -338,7 +412,7 @@ async function deleteIssue(id){if(!confirm('Bạn chắc chắn muốn xóa bả
 function exportIssueCsv(){if(!lastIssueRows.length){$('issueStatusMsg').textContent='Không có dữ liệu để xuất.';return}const rows=[['Ngày','Ca','Line','Công đoạn','Nguyên nhân','Mô tả','Bắt đầu','Kết thúc','Thời gian dừng (phút)','Sản lượng ảnh hưởng','Người phụ trách','Hạn xử lý','Trạng thái']],labels={open:'Chưa xử lý',in_progress:'Đang xử lý',resolved:'Đã khắc phục'};lastIssueRows.forEach(x=>rows.push([currentDay.production_date,currentDay.shift,x.line_name,x.stage_name,x.category,x.description,x.started_at,x.ended_at||'',issueDuration(x)??'',x.affected_qty,x.owner||'',x.due_date||'',labels[x.status]]));const csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='production-issues-'+currentDay.production_date+'-'+currentDay.shift+'.csv';a.click();URL.revokeObjectURL(url)}
 
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
-$('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('auditReload').onclick=loadAuditLogs;
+$('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('auditReload').onclick=loadAuditLogs;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
-async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':'User');isAdminUser=profile.role==='admin';if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');await loadAccessPanel()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden')}await loadDay()}
+async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':'User');isAdminUser=profile.role==='admin';if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden')}await loadDay()}
 initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
