@@ -33,6 +33,67 @@
 #app [data-tab="input"] .tablewrap>table tbody td:nth-child(n+5):nth-child(-n+9),
 #app [data-tab="input"] .tablewrap>table tbody td:nth-child(n+10):nth-child(-n+14),
 #app [data-tab="input"] .tablewrap>table tbody td:nth-child(n+15):nth-child(-n+19){background:#f7faff}
+
+/* Refined production input workspace */
+.input-panel{padding:0;overflow:hidden;border:1px solid #d9e4f1;box-shadow:0 8px 28px rgba(23,54,92,.07)}
+.input-heading{display:flex;align-items:center;gap:15px;padding:22px 22px 18px;background:linear-gradient(120deg,#102b52 0%,#174d83 62%,#1c6aa6 100%);color:#fff;flex-wrap:wrap}
+.input-heading-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:15px;background:#ffffff20;font-size:25px;border:1px solid #ffffff30}
+.input-heading-copy{flex:1;min-width:220px}
+.input-eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:800;color:#a9d5ff;margin-bottom:4px}
+.input-heading h2{font-size:21px;margin:0 0 5px;color:#fff}
+.input-heading p{margin:0;color:#d5e8fb;font-size:12px}
+.input-shift-chip{padding:8px 12px;border:1px solid #ffffff45;border-radius:30px;background:#ffffff12;color:#e8f4ff;font-size:11px}
+.input-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 20px;background:#f5f8fc;border-bottom:1px solid #e1eaf4}
+.input-actions-copy{display:flex;flex-direction:column;gap:3px}
+.input-actions-copy b{font-size:13px;color:#213b5d}
+.input-actions-copy span,.input-table-heading span{font-size:11px;color:#718096}
+.input-actions .toolbar{gap:8px}
+.input-actions button{border-radius:9px;box-shadow:0 2px 5px #17365c12}
+.input-actions #saveAll{background:linear-gradient(135deg,#087b58,#0b996b);padding:10px 19px}
+.input-actions #addLine{background:#1769c2}
+.input-actions #copyPrev{background:#e4edf8;color:#24527f}
+.input-table-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:17px 20px 10px}
+.input-table-heading>div:first-child{display:flex;flex-direction:column;gap:4px}
+.input-table-heading b{font-size:14px;color:#1d3555}
+.input-legend{display:flex;gap:13px;flex-wrap:wrap;font-size:10px;color:#60738b}
+.input-legend span{display:flex;align-items:center;gap:5px}
+.input-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.legend-target{background:#8b9bb0}.legend-press{background:#e2a33a}.legend-scan{background:#15966d}
+.input-panel>.tablewrap{margin:0 16px 18px;border:1px solid #dce6f1;border-radius:12px;box-shadow:0 2px 8px #17365c08}
+.input-panel table{min-width:1320px;border-spacing:0;font-size:12px}
+.input-panel table th{padding:11px 8px;background:#edf3fa;color:#385574;font-weight:750;border-bottom:1px solid #dce6f1}
+.input-panel table thead tr:first-child th{background:#e4edf7;color:#23496f}
+.input-panel table thead tr:first-child th:nth-child(5){background:#e8f2ff}
+.input-panel table thead tr:first-child th:nth-child(6){background:#fff4df}
+.input-panel table thead tr:first-child th:nth-child(7){background:#e5f6ef}
+.input-panel table tbody tr{transition:background .15s}
+.input-panel table tbody tr:nth-child(even){background:#fbfdff}
+.input-panel table tbody tr:hover{background:#f0f7ff}
+.input-panel table td{padding:9px 7px;border-bottom:1px solid #edf1f6}
+.input-panel table td:first-child{font-weight:750;color:#1e4268}
+.input-panel table td input,.input-panel table td select{border:1px solid #d4dfeb;border-radius:8px;background:#fff;min-height:34px;text-align:center;font-weight:600;color:#213b5d;transition:border-color .15s,box-shadow .15s}
+.input-panel table td input:focus,.input-panel table td select:focus{outline:none;border-color:#3986d3;box-shadow:0 0 0 3px #3986d320}
+.input-panel table td input:disabled,.input-panel table td select:disabled{background:#f1f4f8;color:#66768a}
+.input-panel table tbody td:nth-child(n+5):nth-child(-n+9){background:#f5f9ff}
+.input-panel table tbody td:nth-child(n+10):nth-child(-n+14){background:#fffaf0}
+.input-panel table tbody td:nth-child(n+15):nth-child(-n+19){background:#f2fbf6}
+.input-panel table tbody td:nth-child(8),.input-panel table tbody td:nth-child(13),.input-panel table tbody td:nth-child(18){font-weight:800;color:#087b58}
+.input-panel table tbody td:nth-child(7),.input-panel table tbody td:nth-child(12),.input-panel table tbody td:nth-child(17){font-weight:700;color:#a46a13}
+.input-panel table tbody td:nth-child(20) input{background:#f5f8fc}
+.input-panel table tbody td:nth-child(21) b{display:inline-block;padding:6px 9px;border-radius:8px;background:#e7f6ef;color:#087b58}
+.input-panel table tbody td:last-child button{padding:7px 10px;font-size:11px}
+.input-panel #excelImportBox{margin:14px 16px!important;border-radius:12px;border-color:#dce6f1}
+.input-panel>.toolbar{padding:0 20px 12px}
+@media(max-width:650px){
+ .input-heading{padding:17px 14px;gap:11px}.input-heading-icon{width:44px;height:44px}
+ .input-heading h2{font-size:18px}.input-shift-chip{width:100%;text-align:center}
+ .input-actions{padding:12px;align-items:flex-start}.input-actions-copy{width:100%}
+ .input-actions .toolbar{width:100%}.input-actions .toolbar>div{flex:1 1 100px}
+ .input-actions button{width:100%;padding:10px 8px;font-size:11px}
+ .input-table-heading{padding:14px 12px 9px}.input-panel>.tablewrap{margin:0 8px 12px}
+ .input-panel table{min-width:1250px}
+}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản Supabase Auth của dự án Manpower.</p><label>Email</label><input id="email" type="email" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
@@ -67,7 +128,7 @@
 <div class="tablewrap" style="margin-top:12px"><table style="min-width:600px"><thead><tr><th>Nhóm tài nguyên</th><th>Đã sử dụng</th><th>Ghi chú</th></tr></thead><tbody id="usageRows"><tr><td colspan="3" class="muted">Đang tải...</td></tr></tbody></table></div>
 <p id="usageStatus" class="status">Chưa tải số liệu.</p>
 </section>
-<section class="panel tab-panel" data-tab="input"><h2>Hiệu suất theo giờ</h2><p class="muted">Nhập số lượng Máy ép và Scan tại từng mốc. Target tính theo UPH và thời lượng ăn 40/70 phút.</p><div class="toolbar" style="margin:10px 0 14px"><div><label>&nbsp;</label><button id="copyPrev" class="secondary">Lấy cấu hình ngày trước</button></div><div><label>&nbsp;</label><button id="addLine">+ Thêm Line</button></div><div><label>&nbsp;</label><button id="saveAll">Lưu dữ liệu</button></div><span class="muted">Các thao tác nhập liệu chỉ nằm trong Tab này.</span></div><div id="excelImportBox" class="panel hidden" style="margin:12px 0;background:#f7faff">
+<section class="panel tab-panel input-panel" data-tab="input"><div class="input-heading"><div class="input-heading-icon">📊</div><div class="input-heading-copy"><div class="input-eyebrow">PRODUCTION CONTROL</div><h2>Nhập liệu sản xuất</h2><p>Ghi nhận Máy ép và Scan theo từng mốc thời gian. Target được tính tự động theo UPH và thời lượng nghỉ.</p></div><div class="input-shift-chip">● Dữ liệu theo ngày / ca đang chọn</div></div><div class="input-actions"><div class="input-actions-copy"><b>Thao tác dữ liệu</b><span>Thiết lập Line, cập nhật sản lượng và lưu kết quả</span></div><div class="toolbar" style="margin:0"><div><label>&nbsp;</label><button id="copyPrev" class="secondary">Lấy cấu hình ngày trước</button></div><div><label>&nbsp;</label><button id="addLine">+ Thêm Line</button></div><div><label>&nbsp;</label><button id="saveAll">Lưu dữ liệu</button></div></div></div><div class="input-table-heading"><div><b>Bảng theo dõi sản lượng</b><span>So sánh Target, Máy ép và Scan tại 3 checkpoint</span></div><div class="input-legend"><span><i class="legend-target"></i> Target</span><span><i class="legend-press"></i> Máy ép</span><span><i class="legend-scan"></i> Scan</span></div></div><div id="excelImportBox" class="panel hidden" style="margin:12px 0;background:#f7faff">
 <h2>Nhập danh sách Line từ Excel</h2>
 <p class="muted">Chỉ thêm Line chưa tồn tại trong ngày/ca đang mở. Không sửa hoặc ghi đè cấu hình, số liệu và lịch sử của Line đã có.</p>
 <div class="toolbar"><div><label>Chọn file Excel (.xlsx, .xls) hoặc CSV</label><input id="lineExcelFile" type="file" accept=".xlsx,.xls,.csv"></div><div><label>&nbsp;</label><button id="previewLineExcel" class="secondary">Đọc và xem trước</button></div><div><label>&nbsp;</label><button id="commitLineExcel" disabled>Nhập các Line mới</button></div></div>
