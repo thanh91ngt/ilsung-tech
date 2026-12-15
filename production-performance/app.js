@@ -55,19 +55,28 @@ function previewLineExcel(){
   const reader=new FileReader();
   reader.onload=()=>{
    try{
-    const wb=XLSX.read(reader.result,{type:'array'}),sheet=wb.Sheets[wb.SheetNames[0]];
-    const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});
+    const wb=XLSX.read(reader.result,{type:'array',cellDates:false}),sheet=wb.Sheets[wb.SheetNames[0]];
+    const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:false});
     if(matrix.length<2)throw Error('File không có dòng dữ liệu.');
-    const headers=matrix[0].map(normalizeExcelHeader);
-    const find=(...names)=>headers.findIndex(h=>names.includes(h));
-    const cLine=find('line','linename','tenline','daychuyen'),cModel=find('model','mahang','sanpham'),cUph=find('uph','nangsuatgio','targetuph'),cMeal=find('an','thoigianan','thoigiananphut','mealminutes','meal'),cOt=find('ot','othours','tangca','tangcagio');
-    if(cLine<0||cUph<0)throw Error('Cần có ít nhất hai cột: Line và UPH. Có thể thêm Model, Ăn, OT.');
-    const existing=new Set(lines.map(l=>String(l.line_name).trim().toLowerCase()));
+    const findCols=row=>{
+     const headers=row.map(normalizeExcelHeader);
+     const find=(...names)=>headers.findIndex(h=>names.includes(h));
+     return {cLine:find('line','linename','tenline','daychuyen','productionline','lineno','lineno'),cModel:find('model','mahang','sanpham','productmodel'),cUph:find('uph','nangsuatgio','targetuph','uphperhour','pcsperhour','sanluonggio'),cMeal:find('an','thoigianan','thoigiananphut','mealminutes','meal','mealtime'),cOt:find('ot','othours','tangca','tangcagio','overtime','overtimehours')};
+    };
+    let headerIndex=-1,cols=null,bestScore=0;
+    for(let ri=0;ri<Math.min(matrix.length,25);ri++){
+     const c=findCols(matrix[ri]);const score=(c.cLine>=0?2:0)+(c.cUph>=0?2:0)+(c.cModel>=0?1:0)+(c.cMeal>=0?1:0)+(c.cOt>=0?1:0);
+     if(c.cLine>=0&&c.cUph>=0&&score>bestScore){bestScore=score;headerIndex=ri;cols=c}
+    }
+    if(headerIndex<0)throw Error('Không nhận diện được tiêu đề cột. Cần có cột Line và UPH. Hệ thống đã dò 25 dòng đầu của Sheet đầu tiên.');
+    const {cLine,cModel,cUph,cMeal,cOt}=cols;
+    const existing=new Set(lines.map(l=>String(l.line_name||'').trim().toLowerCase()));
     const seen=new Set();excelImportRows=[];
-    matrix.slice(1).forEach((r,i)=>{
+    matrix.slice(headerIndex+1).forEach((r,i)=>{
      if(r.every(v=>String(v??'').trim()===''))return;
-     const rowNo=i+2,name=String(r[cLine]??'').trim();
-     if(!name)throw Error('Dòng '+rowNo+': thiếu tên Line.');
+     const rowNo=headerIndex+i+2,rawName=String(r[cLine]??'').trim();
+     if(!rawName)return;
+     const name=/^line\\s*/i.test(rawName)?rawName.replace(/^line\\s*/i,'Line '):'Line '+rawName;
      const key=name.toLowerCase();
      const model=cModel>=0?String(r[cModel]??'').trim():'';
      const uph=parseExcelNumber(r[cUph],'UPH',rowNo,true);
@@ -80,10 +89,10 @@ function previewLineExcel(){
      seen.add(key);
      excelImportRows.push({line_name:name,model,uph,meal_minutes:meal,ot_hours:ot,status});
     });
-    $('lineExcelRows').innerHTML=excelImportRows.map(x=>'<tr><td>'+esc(x.line_name)+'</td><td>'+esc(x.model)+'</td><td>'+fmt(x.uph)+'</td><td>'+x.meal_minutes+'</td><td>'+fmt(x.ot_hours)+'</td><td>'+esc(x.status)+'</td></tr>').join('')||'<tr><td colspan="6">Không có dữ liệu.</td></tr>';
+    $('lineExcelRows').innerHTML=excelImportRows.map(x=>'<tr><td>'+esc(x.line_name)+'</td><td>'+esc(x.model)+'</td><td>'+fmt(x.uph)+'</td><td>'+x.meal_minutes+'</td><td>'+fmt(x.ot_hours)+'</td><td>'+esc(x.status)+'</td></tr>').join('')||'<tr><td colspan="6">Không tìm thấy dòng Line có dữ liệu sau hàng tiêu đề.</td></tr>';
     const count=excelImportRows.filter(x=>x.status==='Sẵn sàng nhập').length;
     $('commitLineExcel').disabled=count===0;
-    $('lineExcelStatus').textContent='Đọc '+excelImportRows.length+' dòng; có '+count+' Line mới đủ điều kiện nhập.';
+    $('lineExcelStatus').textContent='Đã nhận tiêu đề ở dòng '+(headerIndex+1)+'. Đọc '+excelImportRows.length+' dòng; có '+count+' Line mới đủ điều kiện nhập.';
    }catch(e){excelImportRows=[];$('commitLineExcel').disabled=true;$('lineExcelStatus').textContent='Lỗi đọc file: '+e.message}
   };
   reader.onerror=()=>{$('lineExcelStatus').textContent='Không đọc được file.'};
