@@ -198,7 +198,7 @@ function analyzeLineWarnings(){
 function applyLowestLineWarnings(){
  const warnings=analyzeLineWarnings();
  const normalize=value=>String(value||'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('vi');
- document.querySelectorAll('#app .tab-panel tbody tr').forEach(row=>{
+ document.querySelectorAll('#lineRows tr').forEach(row=>{
   row.classList.remove('line-warning-red','line-warning-orange','line-warning-yellow');
   row.removeAttribute('title');
   let name=normalize(row.querySelector('input[data-f="line_name"]')?.value);
