@@ -213,6 +213,17 @@
 }
 
 #saveToast{position:fixed;z-index:9999;top:20px;right:20px;max-width:min(420px,calc(100vw - 32px));padding:13px 18px;border-radius:12px;background:#087b58;color:#fff;box-shadow:0 12px 35px #102b5238;font-size:13px;font-weight:750;display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(-12px);pointer-events:none;transition:opacity .2s,transform .2s}#saveToast.show{opacity:1;transform:translateY(0)}#saveToast.error{background:#b42318}#clearProductionData{background:#fff1ef;color:#b42318;border:1px solid #f1c4bd}#clearProductionData:hover{background:#ffe3df}
+
+/* Compact tables: fit the available screen width without hiding columns */
+#app .tablewrap{width:calc(100% - 24px);max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+#app .tablewrap table,#app .input-panel table,#app .resource-panel table,#app .manpower-panel table,#app .overtime-panel table,#app .tab-panel table{width:100%!important;min-width:0!important;table-layout:fixed}
+#app .tablewrap th,#app .tablewrap td,#app .tab-panel table th,#app .tab-panel table td{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;padding:6px 4px;font-size:clamp(9px,.72vw,11px);line-height:1.25}
+#app .tablewrap td input,#app .tab-panel table td input,#app .tablewrap td select,#app .tab-panel table td select{width:100%;min-width:0;max-width:100%;padding:5px 3px;font-size:11px}
+#app .tablewrap td button,#app .tab-panel table td button{max-width:100%;white-space:normal;padding:5px 6px;font-size:10px;line-height:1.2}
+#app .tablewrap th{vertical-align:middle}
+@media(max-width:900px){#app .tablewrap th,#app .tablewrap td,#app .tab-panel table th,#app .tab-panel table td{padding:5px 3px;font-size:9px}#app .tablewrap td input,#app .tab-panel table td input{font-size:10px;padding:4px 2px}}
+@media(max-width:650px){#app .input-panel table,#app .resource-panel table,#app .manpower-panel table,#app .overtime-panel table{min-width:0!important}#app .tablewrap{margin-left:8px!important;margin-right:8px!important;width:calc(100% - 16px)}}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
