@@ -484,6 +484,7 @@ async function loadResourcePanels(){
  if(m.error)throw m.error;if(o.error)throw o.error;
  manpowerData=new Map((m.data||[]).map(x=>[x.line_id,x]));otData=new Map((o.data||[]).map(x=>[x.line_id,x]));
  renderResourcePanels();
+ if(!isViewerUser)await persistDerivedOTRegistrations();
 }
 function otFieldForHours(hours){
  const n=Number(hours||0);
@@ -502,6 +503,16 @@ function deriveOTRegistrations(){
   const key=otFieldForHours(line.ot_hours);
   if(key)d['actual_'+key]=manpowerActualTotal(line.dbid);
   otData.set(line.dbid,d);
+ }
+}
+async function persistDerivedOTRegistrations(){
+ if(isViewerUser)return;
+ for(const line of lines.filter(l=>l.dbid)){
+  const d=otData.get(line.dbid)||{};
+  const values={actual_1:Number(d.actual_1||0),actual_2:Number(d.actual_2||0),actual_25:Number(d.actual_25||0),actual_3:Number(d.actual_3||0),actual_35:Number(d.actual_35||0),updated_at:new Date().toISOString()};
+  const {data,error}=await sb.from('perf_ot_daily').update(values).eq('line_id',line.dbid).select('line_id');
+  if(error)throw error;
+  if(!data?.length){const {error:insertError}=await sb.from('perf_ot_daily').insert({line_id:line.dbid,...values});if(insertError)throw insertError;}
  }
 }
 function renderResourcePanels(){
@@ -526,9 +537,10 @@ async function saveResourceTable(table,store,keys,statusId){
    deriveOTRegistrations();
    for(const line of lines.filter(l=>l.dbid)){
     const d=otData.get(line.dbid)||{};
-    const payload={line_id:line.dbid,actual_1:d.actual_1||0,actual_2:d.actual_2||0,actual_25:d.actual_25||0,actual_3:d.actual_3||0,actual_35:d.actual_35||0,updated_at:new Date().toISOString()};
-    const {error}=await sb.from('perf_ot_daily').upsert(payload,{onConflict:'line_id'});
+    const payload={actual_1:d.actual_1||0,actual_2:d.actual_2||0,actual_25:d.actual_25||0,actual_3:d.actual_3||0,actual_35:d.actual_35||0,updated_at:new Date().toISOString()};
+    const {data,error}=await sb.from('perf_ot_daily').update(payload).eq('line_id',line.dbid).select('line_id');
     if(error)throw error;
+    if(!data?.length){const {error:insertError}=await sb.from('perf_ot_daily').insert({line_id:line.dbid,...payload});if(insertError)throw insertError;}
    }
    $('manpowerStatus').textContent='Đã lưu nhân lực và tự động cập nhật số đăng ký OT theo giờ OT.';
   }else $('otStatus').textContent='Đã lưu dữ liệu tiêu chuẩn OT.';
