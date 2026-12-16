@@ -525,15 +525,18 @@ function renderResourcePanels(){
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
  const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
  $('otRows').innerHTML=oRows||'<tr><td colspan="17">Chưa có Line trong ngày/ca này.</td></tr>';
- $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',d.standard_hours,!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_hours',d.actual_hours,isViewerUser)+'</td><td>'+resourceBalance(d.standard_hours,d.actual_hours)+'</td></tr>'}).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
- const sumStd=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.standard_hours||0),0),sumAct=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.actual_hours||0),0);
+ const otHourValues={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
+ const computedStandardHours=new Map();
+ lines.filter(l=>l.dbid).forEach(l=>{const d=otData.get(l.dbid)||{};const total=otFields.reduce((sum,k)=>sum+Number(d['standard_'+k]||0)*otHourValues[k],0);d.standard_hours=total;otData.set(l.dbid,d);computedStandardHours.set(l.dbid,total)});
+ $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{},std=computedStandardHours.get(l.dbid)||0;return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',std,true)+'</td><td>'+resourceInput(l.dbid,'actual_hours',d.actual_hours,isViewerUser)+'</td><td>'+resourceBalance(std,d.actual_hours)+'</td></tr>'}).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
+ const sumStd=[...computedStandardHours.values()].reduce((a,v)=>a+v,0),sumAct=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.actual_hours||0),0);
  $('otKpis').innerHTML='<div class="kpi">Tổng tiêu chuẩn OT<b>'+fmt(sumStd)+' giờ</b></div><div class="kpi">Tổng thực tế OT<b>'+fmt(sumAct)+' giờ</b></div><div class="kpi">Balance OT<b class="'+(sumStd-sumAct<0?'negative':'positive')+'">'+fmt(sumStd-sumAct)+' giờ</b></div>';
 }
 async function saveResourceTable(table,store,keys,statusId){
  try{
   if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
   const grouped=new Map();document.querySelectorAll((statusId==='manpowerStatus'?'[data-tab="manpower"]':'[data-tab="otstandard"]')+' [data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
-  for(const [lineId,values] of grouped){const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
+  for(const [lineId,values] of grouped){if(statusId==='otStatus')delete values.standard_hours;const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
   if(statusId==='manpowerStatus'){
    deriveOTRegistrations();
    for(const line of lines.filter(l=>l.dbid)){
