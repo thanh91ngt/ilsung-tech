@@ -759,7 +759,7 @@ initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});bo
   actions.querySelector('[data-export-tab]').addEventListener('click',()=>exportActiveTab(panel));
   actions.querySelector('[data-print-tab]').addEventListener('click',()=>{
    const activePanel=panel;
-   activePanel.querySelectorAll('.pp-print-value').forEach(node=>node.remove());
+   const replaced=[];
    const controls=[...activePanel.querySelectorAll('input:not([type="hidden"]),textarea,select')];
    controls.forEach(control=>{
     const value=document.createElement('span');
@@ -772,14 +772,15 @@ initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});bo
      value.textContent=control.value??'';
     }
     if(control instanceof HTMLTextAreaElement)value.classList.add('pp-print-multiline');
-    control.insertAdjacentElement('afterend',value);
+    control.replaceWith(value);
+    replaced.push({control,value});
    });
    document.body.classList.add('pp-printing');
    let cleaned=false;
    const cleanup=()=>{
     if(cleaned)return;
     cleaned=true;
-    activePanel.querySelectorAll('.pp-print-value').forEach(node=>node.remove());
+    replaced.forEach(({control,value})=>{if(value.isConnected)value.replaceWith(control)});
     document.body.classList.remove('pp-printing');
     window.removeEventListener('afterprint',cleanup);
    };
