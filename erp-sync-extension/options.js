@@ -19,3 +19,7 @@ $("save").addEventListener("click", async () => {
   $("status").textContent = "Đã lưu cấu hình trên Chrome.";
   $("status").className = "hint ok";
 });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("syncToken").value); $("status").textContent = "Đã sao chép token. Hãy dán vào Supabase Secrets."; $("status").className = "hint ok"; }
+  catch (_) { $("status").textContent = "Không thể tự sao chép. Hãy chọn token và nhấn Ctrl+C."; $("status").className = "hint err"; }
+});
