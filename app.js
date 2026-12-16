@@ -145,6 +145,8 @@ function applyRankedRowStyle(tbodyId,severities){
   if(n>=3)row.classList.add('line-warning-red');else if(n===2)row.classList.add('line-warning-orange');else if(n===1)row.classList.add('line-warning-yellow');
  });
 }
+function severityFromPercent(value){return value<80?3:value<90?2:value<100?1:0}
+function severityFromPositiveGap(value,high=100){return value>=high*2?3:value>=high?2:value>0?1:0}
 function analyzeLineWarnings(){
  const result=new Map();
  const add=(line,severity,reason)=>{
@@ -516,9 +518,10 @@ async function saveStageActuals(){
 function renderStageFlow(){
  const records=[];
  lines.forEach(l=>{const a=analyzeStages(l);a.pairs.forEach(p=>records.push({line:l.line_name,...p}))});
- records.sort((a,b)=>b.gap-a.gap);
+ records.sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)||b.gap-a.gap);
  const buildup=records.filter(r=>r.gap>0),starve=records.filter(r=>r.gap<0);
  $('stageFlowRows').innerHTML=records.length?records.map(r=>'<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+(r.gap>0?'Tích tụ trước '+esc(r.downstream):r.gap<0?'Đầu ra vượt đầu vào':'Cân bằng')+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Cần nhập sản lượng của ít nhất hai công đoạn liền kề trên cùng Line.</td></tr>';
+  applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
  $('stageFlowKpis').innerHTML='<div class="kpi">Cặp công đoạn tích tụ<b class="negative">'+buildup.length+'</b><span class="muted">Đầu vào lớn hơn đầu ra</span></div><div class="kpi">Chênh lệch tích tụ lớn nhất<b class="negative">'+fmt(buildup[0]?.gap||0)+'</b><span class="muted">'+(buildup[0]?esc(buildup[0].line)+' · '+esc(buildup[0].downstream):'Chưa có dữ liệu')+'</span></div><div class="kpi">Cặp có đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Cần kiểm tra tồn bán thành phẩm</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
  $('stageStatus').textContent='Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể tích tụ bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
 }
@@ -543,6 +546,7 @@ function updateProductionManager(){
  const low=rows.filter(r=>r.status==='Sản lượng thấp').length,bottle=rows.filter(r=>r.bottleneck).length,stageMissing=rows.filter(r=>(r.stageCount||0)<2).length;
  $('pmKpis').innerHTML=`<div class="kpi">Tổng Scan<b>${fmt(sumScan)}</b><span class="muted">Theo mốc Scan mới nhất của từng Line</span></div><div class="kpi">Hoàn thành Target<b>${fmt(sumTarget?sumScan/sumTarget*100:0)}%</b><span class="muted">Target ${fmt(sumTarget)}</span></div><div class="kpi">Line sản lượng thấp<b class="negative">${low}</b><span class="muted">Dưới 90% Target tại mốc hiện tại</span></div><div class="kpi">Nghi vấn Bottleneck<b class="negative">${bottle}</b><span class="muted">Dựa trên số liệu công đoạn</span></div><div class="kpi">Tổng Máy ép<b>${fmt(sumPress)}</b><span class="muted">Theo cùng mốc được chọn</span></div><div class="kpi">Thiếu dữ liệu công đoạn<b>${stageMissing}</b><span class="muted">Cần ít nhất 2 công đoạn/Line</span></div>`;
  $('pmRows').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.line)}</td><td>${esc(r.model||'—')}</td><td>${r.cp<0?'—':['11h/23h','14h/02h','16h/04h'][r.cp]}</td><td>${fmt(r.target)}</td><td>${fmt(r.press)}</td><td>${fmt(r.scan)}</td><td>${fmt(r.attainment)}%</td><td class="${r.gap>0?'negative':'positive'}">${fmt(r.gap)}</td><td class="${r.stageCandidate?'negative':''}">${r.stageCandidate?esc(r.stageCandidate):'Chưa đủ dữ liệu'}</td><td class="${r.openIssues?'negative':''}">${r.openIssues}</td><td>${esc(r.issueSummary)}</td><td class="${r.bottleneck?'negative':r.status==='Đạt tiến độ'?'positive':''}">${r.bottleneck?'Nghi vấn Bottleneck':r.status}</td></tr>`).join(''):'<tr><td colspan="13" class="muted">Không có Line được cấp quyền trong ngày/ca này.</td></tr>';
+  applyRankedRowStyle('pmRows',rows.map(r=>Math.max(severityFromPercent(r.attainment),severityFromPositiveGap(r.gap,50),r.bottleneck?2:0)));
  $('pmStatus').textContent='Xếp hạng ưu tiên: nghi vấn Bottleneck → dưới 90% Target → chưa có Scan → cần theo dõi → đạt tiến độ. Công đoạn nghi vấn là công đoạn có sản lượng thấp nhất trong các công đoạn đã nhập; cần đối chiếu cùng kỳ trước khi kết luận.';
 }
 
@@ -561,6 +565,7 @@ function updateProductionRecovery(){
  }).sort((a,b)=>(b.shortfall??-1)-(a.shortfall??-1)||(b.rate??-1)-(a.rate??-1));
  lastRecoveryRows=rows;
  $('recoveryRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.line)+'</td><td>'+fmt(r.targetEnd)+'</td><td>'+(r.actual===null?'—':fmt(r.actual))+'</td><td class="'+(r.shortfall>0?'negative':'positive')+'">'+(r.shortfall===null?'Chưa có dữ liệu':fmt(r.shortfall))+'</td><td>'+(r.rate===null?'Nhập giờ còn lại':fmt(r.rate)+'/giờ')+'</td><td>'+esc(r.action)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Chưa có Line.</td></tr>';
+  applyRankedRowStyle('recoveryRows',rows.map(r=>r.shortfall===null?0:r.shortfall>=500?3:r.shortfall>0?2:0));
  const known=rows.filter(r=>r.shortfall!==null),total=known.reduce((n,r)=>n+r.shortfall,0);
  $('recoveryKpis').innerHTML='<div class="kpi">Tổng sản lượng cần bù<b>'+fmt(total)+'</b><span class="muted">So với Target cuối ca</span></div><div class="kpi">Line thiếu sản lượng<b class="negative">'+known.filter(r=>r.shortfall>0).length+'</b><span class="muted">Dựa trên Test Vision</span></div><div class="kpi">Line chưa có Vision<b>'+rows.filter(r=>r.actual===null).length+'</b><span class="muted">Chưa thể lập kế hoạch bù</span></div><div class="kpi">Giờ còn lại được khai báo<b>'+fmt(hours)+'</b><span class="muted">Dùng để tính sản lượng cần/giờ</span></div>';
  $('recoveryStatus').textContent=hours>0?'Tốc độ cần đạt = sản lượng còn thiếu / số giờ còn lại do người dùng nhập.':'Nhập số giờ còn lại để tính tốc độ sản lượng cần đạt mỗi giờ. Target dùng công thức UPH × thời gian sản xuất tại checkpoint cuối; không tự giả định thời gian còn lại.';
@@ -591,6 +596,7 @@ function updateRiskPanel(){
  const danger=rows.filter(r=>r.status==='Nguy cơ không đạt').length,watch=rows.filter(r=>r.status==='Cần theo dõi').length,missing=rows.filter(r=>r.status==='Chưa nhập Scan').length;
  $('riskKpis').innerHTML=`<div class="kpi">Line nguy cơ<b class="negative">${danger}</b><span class="muted">Dự báo dưới 90% Target</span></div><div class="kpi">Line cần theo dõi<b>${watch}</b><span class="muted">Dự báo từ 90% đến dưới 100%</span></div><div class="kpi">Chưa nhập Scan<b>${missing}</b><span class="muted">Chưa đủ dữ liệu dự báo</span></div><div class="kpi">Tổng Line<b>${rows.length}</b><span class="muted">${currentDay?esc(currentDay.production_date)+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm'):'Chưa mở ngày'}</span></div>`;
  $('riskRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.line)}</td><td>${fmt(r.actual)}</td><td>${fmt(r.forecast)}</td><td>${fmt(r.planned)}</td><td class="${r.gap>0?'negative':'positive'}">${r.gap>0?'-':'+'}${fmt(Math.abs(r.gap))}</td><td>${r.required===null?'—':fmt(r.required)}</td><td class="${r.className}">${r.status}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">Không có Line trong ngày/ca này.</td></tr>';
+  applyRankedRowStyle('riskRows',rows.map(r=>r.status==='Chưa nhập Scan'?0:severityFromPositiveGap(r.gap,100)));
  $('riskStatus').textContent='Dự báo là ước tính theo UPH và thời gian còn lại, không thay thế số liệu Scan thực tế.';
 }
 function exportRiskCsv(){
@@ -630,6 +636,7 @@ async function buildTargetActualReport(){
   const attainment=grandTarget?grandActual/grandTarget*100:0,variance=grandActual-grandTarget;
   $('taKpis').innerHTML=`<div class="kpi">Tổng Target<b>${fmt(grandTarget)}</b><span class="muted">Trong kỳ báo cáo</span></div><div class="kpi">Tổng Actual<b>${fmt(grandActual)}</b><span class="muted">Scan được ghi nhận</span></div><div class="kpi">Mức hoàn thành<b>${fmt(attainment)}%</b><span class="muted">${variance>=0?'Vượt ':'Thiếu '}${fmt(Math.abs(variance))} sản phẩm</span></div><div class="kpi">Line chưa nhập Scan<b>${lastTaRows.filter(r=>r.noScan===r.days).length}</b><span class="muted">${noScanDays} lượt Line/ngày chưa có Scan</span></div>`;
   $('taRows').innerHTML=lastTaRows.length?lastTaRows.map(r=>`<tr><td>${esc(r.line)}</td><td>${r.days}</td><td>${fmt(r.target)}</td><td>${fmt(r.actual)}</td><td class="${r.variance>=0?'positive':'negative'}">${r.variance>=0?'+':''}${fmt(r.variance)}</td><td>${fmt(r.attainment)}%</td><td class="${r.status==='Đạt Target'?'positive':r.status==='Chưa đạt'?'negative':'muted'}">${r.status}</td></tr>`).join(''):'<tr><td colspan="7" class="muted">Không có Line có quyền truy cập trong khoảng ngày đã chọn.</td></tr>';
+   applyRankedRowStyle('taRows',lastTaRows.map(r=>r.noScan===r.days?0:severityFromPercent(r.attainment)));
   $('taStatus').textContent='Đã đối chiếu '+reportedDays+' lượt Line/ngày trong '+(days||[]).length+' ngày/ca. Kết quả chỉ bao gồm Line tài khoản được phép xem.';
  }catch(e){$('taStatus').textContent='Lỗi đối chiếu: '+e.message}
 }
@@ -787,8 +794,8 @@ function renderResourcePanels(){
  deriveOTRegistrations();
  const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
  const manpowerLines=lines.filter(l=>l.dbid).slice().sort((a,b)=>{
-  const score=line=>{const d=manpowerData.get(line.dbid)||{};return ['employee','leader','support'].reduce((v,k)=>v+Number(d['standard_'+k]||0)-Number(d['actual_'+k]||0),0)};
-  return score(a)-score(b);
+  const score=line=>{const d=manpowerData.get(line.dbid)||{},mapped=modelManpowerStandards.get(normalizeModelKey(line.model)),std={employee:mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0),leader:Number(d.standard_leader||0),support:Number(d.standard_support||0)};return ['employee','leader','support'].reduce((v,k)=>v+Math.max(0,std[k]-Number(d['actual_'+k]||0)),0)};
+  return score(b)-score(a);
  });
  const mRows=manpowerLines.map(l=>{
   const d=manpowerData.get(l.dbid)||{};
@@ -802,7 +809,7 @@ function renderResourcePanels(){
    +'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>';
  }).join('');
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
- applyRankedRowStyle('manpowerRows',manpowerLines.map(l=>{const d=manpowerData.get(l.dbid)||{};return ['employee','leader','support'].reduce((v,k)=>v+Number(d['standard_'+k]||0)-Number(d['actual_'+k]||0),0)<0?3:0;}));
+ applyRankedRowStyle('manpowerRows',manpowerLines.map(l=>{const d=manpowerData.get(l.dbid)||{},mapped=modelManpowerStandards.get(normalizeModelKey(l.model)),std={employee:mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0),leader:Number(d.standard_leader||0),support:Number(d.standard_support||0)},shortage=['employee','leader','support'].reduce((v,k)=>v+Math.max(0,std[k]-Number(d['actual_'+k]||0)),0);return shortage>=3?3:shortage>0?2:0;}));
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
  const otLines=lines.filter(l=>l.dbid).slice().sort((a,b)=>{
