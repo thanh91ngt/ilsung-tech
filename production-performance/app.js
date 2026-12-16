@@ -537,10 +537,7 @@ function updateProductionManager(){
   const issueSummary=topIssue?topIssue[0]+' ('+topIssue[1].count+')':'—';
   const stageInfo=analyzeStages(l),bottleneck=!!stageInfo.candidate;
   return {line:l.line_name,model:l.model,cp,target:targetValue,press,scan,attainment,gap,status,bottleneck,stageCandidate:stageInfo.candidate,stageCount:stageInfo.count,stageGap:stageInfo.maxGap,openIssues:openIssues.length,issueSummary};
- }).sort((a,b)=>{
-  const rank=x=>x.bottleneck?0:x.status==='Sản lượng thấp'?1:x.status==='Chưa có Scan'?2:x.status==='Cần theo dõi'?3:4;
-  return rank(a)-rank(b)||a.attainment-b.attainment;
- });
+ }).sort((a,b)=>a.attainment-b.attainment||b.gap-a.gap);
  lastPmRows=rows;
  const valid=rows.filter(r=>r.cp>=0),sumTarget=valid.reduce((s,r)=>s+r.target,0),sumScan=valid.reduce((s,r)=>s+r.scan,0),sumPress=valid.reduce((s,r)=>s+r.press,0);
  const low=rows.filter(r=>r.status==='Sản lượng thấp').length,bottle=rows.filter(r=>r.bottleneck).length,stageMissing=rows.filter(r=>(r.stageCount||0)<2).length;
@@ -561,7 +558,7 @@ function updateProductionRecovery(){
   const action=shortfall===null?'Nhập sản lượng Test Vision':shortfall===0?'Duy trì nhịp sản xuất':info.candidate?'Ưu tiên xử lý '+info.candidate:'Bố trí bù sản lượng và theo dõi Scan';
   const priority=shortfall===null?2:shortfall>0?0:1;
   return {line:l.line_name,targetEnd,actual,shortfall,rate,action,priority};
- }).sort((a,b)=>a.priority-b.priority||(b.shortfall||0)-(a.shortfall||0));
+ }).sort((a,b)=>(b.shortfall??-1)-(a.shortfall??-1)||(b.rate??-1)-(a.rate??-1));
  lastRecoveryRows=rows;
  $('recoveryRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.line)+'</td><td>'+fmt(r.targetEnd)+'</td><td>'+(r.actual===null?'—':fmt(r.actual))+'</td><td class="'+(r.shortfall>0?'negative':'positive')+'">'+(r.shortfall===null?'Chưa có dữ liệu':fmt(r.shortfall))+'</td><td>'+(r.rate===null?'Nhập giờ còn lại':fmt(r.rate)+'/giờ')+'</td><td>'+esc(r.action)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Chưa có Line.</td></tr>';
  const known=rows.filter(r=>r.shortfall!==null),total=known.reduce((n,r)=>n+r.shortfall,0);
@@ -589,7 +586,7 @@ function updateRiskPanel(){
   const required=remain>0?Math.max(0,(planned-latest.actual)/remain):0;
   const status=projected>=planned?'Dự kiến đạt':attainment>=90?'Cần theo dõi':'Nguy cơ không đạt';
   return {line:l.line_name,actual:latest.actual,forecast:projected,planned,gap,required,status,className:status==='Dự kiến đạt'?'positive':status==='Cần theo dõi'?'':'negative'};
- }).sort((a,b)=>{const rank=x=>x.status==='Nguy cơ không đạt'?0:x.status==='Cần theo dõi'?1:x.status==='Chưa nhập Scan'?2:3;return rank(a)-rank(b)||b.gap-a.gap;});
+ }).sort((a,b)=>b.gap-a.gap||a.forecast-b.forecast);
  lastRiskRows=rows;
  const danger=rows.filter(r=>r.status==='Nguy cơ không đạt').length,watch=rows.filter(r=>r.status==='Cần theo dõi').length,missing=rows.filter(r=>r.status==='Chưa nhập Scan').length;
  $('riskKpis').innerHTML=`<div class="kpi">Line nguy cơ<b class="negative">${danger}</b><span class="muted">Dự báo dưới 90% Target</span></div><div class="kpi">Line cần theo dõi<b>${watch}</b><span class="muted">Dự báo từ 90% đến dưới 100%</span></div><div class="kpi">Chưa nhập Scan<b>${missing}</b><span class="muted">Chưa đủ dữ liệu dự báo</span></div><div class="kpi">Tổng Line<b>${rows.length}</b><span class="muted">${currentDay?esc(currentDay.production_date)+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm'):'Chưa mở ngày'}</span></div>`;
@@ -665,7 +662,7 @@ async function buildPeriodReport(){
     const d=dayMeta.get(l.day_id);row.days.add(d.production_date);row.dayKeys.add(d.production_date+'_'+d.shift);row.scan+=value;lineTotals.set(key,row);activeDays.add(d.production_date);grand+=value;
    }
   }
-  lastReportRows=[...lineTotals.values()].map(r=>({line:r.line,days:r.days.size,scan:r.scan,avg:r.days.size?r.scan/r.days.size:0,share:grand?r.scan/grand*100:0})).sort((a,b)=>b.scan-a.scan);
+  lastReportRows=[...lineTotals.values()].map(r=>({line:r.line,days:r.days.size,scan:r.scan,avg:r.days.size?r.scan/r.days.size:0,share:grand?r.scan/grand*100:0})).sort((a,b)=>a.share-b.share||a.avg-b.avg);
   lastReportMeta={from,to,shift,days:activeDays.size,total:grand};
   $('reportKpis').innerHTML=`<div class="kpi">Tổng Scan<b>${fmt(grand)}</b><span class="muted">${from} → ${to}</span></div><div class="kpi">Ngày có sản lượng<b>${activeDays.size}</b><span class="muted">Ngày có ít nhất một Line có Scan</span></div><div class="kpi">Số Line<b>${lastReportRows.length}</b><span class="muted">Trong phạm vi được cấp quyền</span></div><div class="kpi">Trung bình/ngày<b>${fmt(activeDays.size?grand/activeDays.size:0)}</b><span class="muted">Tổng Scan / ngày có dữ liệu</span></div>`;
   $('reportRows').innerHTML=lastReportRows.length?lastReportRows.map(r=>`<tr><td>${esc(r.line)}</td><td>${r.days}</td><td>${fmt(r.scan)}</td><td>${fmt(r.avg)}</td><td>${fmt(r.share)}%</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Không có dữ liệu Scan trong khoảng đã chọn.</td></tr>';
