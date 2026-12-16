@@ -94,6 +94,72 @@
  .input-panel table{min-width:1250px}
 }
 
+
+/* Consistent visual system for all production modules */
+#app .tab-panel:not([data-tab="input"]){padding:0;overflow:hidden;border:1px solid #dce5f0;border-top:4px solid #3978b8;border-radius:16px;box-shadow:0 7px 24px rgba(25,54,88,.055);background:#fff}
+#app .tab-panel:not([data-tab="input"])>h2{display:flex;align-items:center;gap:10px;margin:0;padding:20px 22px 8px;font-size:19px;letter-spacing:-.25px;color:#183858}
+#app .tab-panel:not([data-tab="input"])>h2:before{content:"";display:inline-block;width:5px;height:23px;border-radius:5px;background:#3978b8}
+#app .tab-panel:not([data-tab="input"])>p:first-of-type{margin:0;padding:0 22px 17px;color:#718096;font-size:12px;line-height:1.65;border-bottom:1px solid #edf1f6}
+#app .tab-panel:not([data-tab="input"])>.toolbar{padding:14px 20px;background:#f7f9fc;border-bottom:1px solid #edf1f6}
+#app .tab-panel:not([data-tab="input"])>.kpis{padding:16px 20px 4px}
+#app .tab-panel:not([data-tab="input"])>.tablewrap{margin:14px 20px 18px;border:1px solid #e1e8f0;border-radius:12px;background:#fff}
+#app .tab-panel:not([data-tab="input"]) table{min-width:700px;font-size:12px}
+#app .tab-panel:not([data-tab="input"]) table th{background:#edf3fa;color:#355575;font-size:11px;font-weight:750;padding:11px 9px;border-bottom:1px solid #dfe8f2}
+#app .tab-panel:not([data-tab="input"]) table td{padding:10px 9px;border-bottom:1px solid #edf1f6;color:#35465d}
+#app .tab-panel:not([data-tab="input"]) table tbody tr:nth-child(even){background:#fafcff}
+#app .tab-panel:not([data-tab="input"]) table tbody tr:hover{background:#f1f7ff}
+#app .tab-panel:not([data-tab="input"]) .kpi{border:1px solid #e1eaf4;border-radius:13px;background:linear-gradient(145deg,#fff,#f5f9fe);padding:15px;box-shadow:0 3px 10px #1b3b5d08}
+#app .tab-panel:not([data-tab="input"]) .kpi b{font-size:25px;letter-spacing:-.6px;color:#173c61}
+#app .tab-panel:not([data-tab="input"]) .muted{line-height:1.55}
+#app .tab-panel:not([data-tab="input"]) button{border-radius:9px;box-shadow:0 2px 5px #17365c10;transition:transform .15s,box-shadow .15s}
+#app .tab-panel:not([data-tab="input"]) button:hover{transform:translateY(-1px);box-shadow:0 4px 10px #17365c18}
+#app .tab-panel:not([data-tab="input"]) input,#app .tab-panel:not([data-tab="input"]) select{border-color:#d3deea;border-radius:9px;min-height:36px}
+#app .tab-panel:not([data-tab="input"]) input:focus,#app .tab-panel:not([data-tab="input"]) select:focus{outline:none;border-color:#3986d3;box-shadow:0 0 0 3px #3986d31c}
+#app .tab-panel:not([data-tab="input"]) .panel{border:1px solid #e2eaf3;border-radius:13px;box-shadow:none}
+#app .tab-panel:not([data-tab="input"]) .chart{padding:14px 20px 18px}
+#app .tab-panel:not([data-tab="input"]) .status{padding:0 20px 14px}
+#app .tab-panel[data-tab="stages"]{border-top-color:#15966d}
+#app .tab-panel[data-tab="stages"]>h2:before{background:#15966d}
+#app .tab-panel[data-tab="manager"]{border-top-color:#2878c7}
+#app .tab-panel[data-tab="manager"]>h2:before{background:#2878c7}
+#app .tab-panel[data-tab="risk"]{border-top-color:#d97732}
+#app .tab-panel[data-tab="risk"]>h2:before{background:#d97732}
+#app .tab-panel[data-tab="recovery"]{border-top-color:#15966d}
+#app .tab-panel[data-tab="recovery"]>h2:before{background:#15966d}
+#app .tab-panel[data-tab="issues"]{border-top-color:#c45b55}
+#app .tab-panel[data-tab="issues"]>h2:before{background:#c45b55}
+#app .tab-panel[data-tab="history"]{border-top-color:#647da1}
+#app .tab-panel[data-tab="history"]>h2:before{background:#647da1}
+#app .tab-panel[data-tab="compare"]{border-top-color:#7c69b5}
+#app .tab-panel[data-tab="compare"]>h2:before{background:#7c69b5}
+#app .tab-panel[data-tab="targetactual"]{border-top-color:#168b91}
+#app .tab-panel[data-tab="targetactual"]>h2:before{background:#168b91}
+#app .tab-panel[data-tab="reports"]{border-top-color:#3c8a67}
+#app .tab-panel[data-tab="reports"]>h2:before{background:#3c8a67}
+#app .tab-panel[data-tab="admin"]{border-top-color:#344b68}
+#app .tab-panel[data-tab="admin"]>h2:before{background:#344b68}
+#app .tab-panel[data-tab="issues"]>.panel{margin:14px 20px;padding:16px;background:#f8fbff!important}
+#app .tab-panel[data-tab="history"]>.toolbar{background:linear-gradient(110deg,#f4f7fb,#fff);padding:18px 20px}
+#app .tab-panel[data-tab="history"]>.toolbar h2{color:#183858}
+#app .tab-panel[data-tab="admin"]>.divider{margin-left:20px!important;margin-right:20px!important;border-color:#e5ebf2!important}
+#app .tab-panel[data-tab="admin"]>.toolbar{background:#f8fafd}
+#app .tab-panel[data-tab="admin"]>.tablewrap{margin-top:10px}
+#app .tab-panel:not([data-tab="input"]) .tablewrap table tbody tr:last-child td{border-bottom:0}
+#app .tab-panel:not([data-tab="input"]) .tablewrap td:first-child{font-weight:600}
+@media(max-width:650px){
+ #app .tab-panel:not([data-tab="input"]){border-radius:12px}
+ #app .tab-panel:not([data-tab="input"])>h2{padding:16px 13px 7px;font-size:17px}
+ #app .tab-panel:not([data-tab="input"])>p:first-of-type{padding:0 13px 13px}
+ #app .tab-panel:not([data-tab="input"])>.toolbar{padding:12px;gap:8px}
+ #app .tab-panel:not([data-tab="input"])>.kpis{padding:12px 12px 2px;gap:8px}
+ #app .tab-panel:not([data-tab="input"]) .kpi{padding:12px}
+ #app .tab-panel:not([data-tab="input"]) .kpi b{font-size:21px}
+ #app .tab-panel:not([data-tab="input"])>.tablewrap{margin:11px 10px 14px}
+ #app .tab-panel:not([data-tab="input"]) .status{padding:0 12px 12px}
+ #app .tab-panel[data-tab="issues"]>.panel{margin:10px;padding:12px}
+ #app .tab-panel[data-tab="history"]>.toolbar{padding:13px}
+}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Sử dụng tài khoản Supabase Auth của dự án Manpower.</p><label>Email</label><input id="email" type="email" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
