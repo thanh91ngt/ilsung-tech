@@ -150,6 +150,7 @@ async function loadDay(){
    stageActuals:stageMap.get(x.id)||{}
   }));
   render();
+  await loadResourcePanels();
   msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
   await loadIssues();
  }catch(e){msg('Lỗi tải: '+e.message)}
@@ -470,6 +471,43 @@ async function saveIssue(){try{if(!currentDay)throw Error('Hãy mở ngày/ca tr
 async function deleteIssue(id){if(!confirm('Bạn chắc chắn muốn xóa bản ghi sự cố này?'))return;const {error}=await sb.from('perf_issues').delete().eq('id',id);$('issueStatusMsg').textContent=error?'Lỗi xóa: '+error.message:'Đã xóa sự cố.';if(!error)await loadIssues()}
 function exportIssueCsv(){if(!lastIssueRows.length){$('issueStatusMsg').textContent='Không có dữ liệu để xuất.';return}const rows=[['Ngày','Ca','Line','Công đoạn','Nguyên nhân','Mô tả','Bắt đầu','Kết thúc','Thời gian dừng (phút)','Sản lượng ảnh hưởng','Người phụ trách','Hạn xử lý','Trạng thái']],labels={open:'Chưa xử lý',in_progress:'Đang xử lý',resolved:'Đã khắc phục'};lastIssueRows.forEach(x=>rows.push([currentDay.production_date,currentDay.shift,x.line_name,x.stage_name,x.category,x.description,x.started_at,x.ended_at||'',issueDuration(x)??'',x.affected_qty,x.owner||'',x.due_date||'',labels[x.status]]));const csv='\\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='production-issues-'+currentDay.production_date+'-'+currentDay.shift+'.csv';a.click();URL.revokeObjectURL(url)}
 
+
+let manpowerData=new Map(),otData=new Map();
+const resourceNum=(id,key)=>Number(document.querySelector('[data-resource="'+id+'"][data-key="'+key+'"]')?.value||0);
+function resourceInput(id,key,value,disabled=false){return '<input type="number" min="0" step="1" data-resource="'+id+'" data-key="'+key+'" value="'+Number(value||0)+'" '+(disabled?'disabled':'')+'>'}
+function resourceBalance(a,b){const v=Number(a||0)-Number(b||0);return '<span class="'+(v<0?'balance-negative':v>0?'balance-positive':'')+'">'+(v<0?'('+fmt(Math.abs(v))+')':v===0?'-':fmt(v))+'</span>'}
+async function loadResourcePanels(){
+ if(!currentDay||!lines.length){$('manpowerRows').innerHTML='<tr><td colspan="12">Chưa có Line.</td></tr>';$('otRows').innerHTML='<tr><td colspan="17">Chưa có Line.</td></tr>';return}
+ const ids=lines.filter(l=>l.dbid).map(l=>l.dbid);
+ if(!ids.length)return;
+ const [m,o]=await Promise.all([sb.from('perf_manpower').select('*').in('line_id',ids),sb.from('perf_ot_daily').select('*').in('line_id',ids)]);
+ if(m.error)throw m.error;if(o.error)throw o.error;
+ manpowerData=new Map((m.data||[]).map(x=>[x.line_id,x]));otData=new Map((o.data||[]).map(x=>[x.line_id,x]));
+ renderResourcePanels();
+}
+function renderResourcePanels(){
+ const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
+ const mRows=lines.filter(l=>l.dbid).map(l=>{const d=manpowerData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+esc(l.model||'-')+'</td>'+fields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
+ const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
+ $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
+ const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ $('otRows').innerHTML=oRows||'<tr><td colspan="17">Chưa có Line trong ngày/ca này.</td></tr>';
+ $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',d.standard_hours,!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_hours',d.actual_hours,isViewerUser)+'</td><td>'+resourceBalance(d.standard_hours,d.actual_hours)+'</td></tr>'}).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
+ const sumStd=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.standard_hours||0),0),sumAct=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.actual_hours||0),0);
+ $('otKpis').innerHTML='<div class="kpi">Tổng tiêu chuẩn OT<b>'+fmt(sumStd)+' giờ</b></div><div class="kpi">Tổng thực tế OT<b>'+fmt(sumAct)+' giờ</b></div><div class="kpi">Balance OT<b class="'+(sumStd-sumAct<0?'negative':'positive')+'">'+fmt(sumStd-sumAct)+' giờ</b></div>';
+}
+async function saveResourceTable(table,store,keys,statusId){
+ try{
+  if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
+  const grouped=new Map();document.querySelectorAll('[data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
+  for(const [lineId,values] of grouped){const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
+  statusId==='manpowerStatus'?$('manpowerStatus').textContent='Đã lưu dữ liệu nhân lực.':$('otStatus').textContent='Đã lưu dữ liệu OT.';
+  renderResourcePanels();
+ }catch(e){$(statusId).textContent='Lỗi lưu: '+e.message}
+}
+
+$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
 $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
