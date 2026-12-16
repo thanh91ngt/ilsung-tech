@@ -262,9 +262,33 @@ async function loadDay(){
    stageActuals:stageMap.get(x.id)||{}
   }));
   lines.forEach(applyCheckpointStageSources);
+  // ERP hourly Output is the source of Scan when a complete checkpoint window exists.
+  const {data:erpHourlyRows,error:erpHourlyError}=await sb.from('perf_erp_hourly_output')
+   .select('line_name,hour_index,output_qty,synced_at,team')
+   .eq('production_date',day.production_date).eq('shift',day.shift)
+   .order('synced_at',{ascending:false});
+  if(erpHourlyError)throw erpHourlyError;
+  const erpHourlyByKey=new Map();
+  (erpHourlyRows||[]).forEach(row=>{
+   const key=String(row.line_name||'').trim().toLocaleLowerCase('vi')+'|'+Number(row.hour_index);
+   if(!erpHourlyByKey.has(key))erpHourlyByKey.set(key,Number(row.output_qty||0));
+  });
+  let erpScanApplied=0;
+  const checkpointEndHours=[2,5,7];
+  lines.forEach(line=>{
+   const prefix=String(line.line_name||'').trim().toLocaleLowerCase('vi');
+   const values=Array.from({length:12},(_,i)=>erpHourlyByKey.has(prefix+'|'+i)?erpHourlyByKey.get(prefix+'|'+i):null);
+   checkpointEndHours.forEach((endIndex,cpIndex)=>{
+    const complete=values.slice(0,endIndex+1).every(v=>v!==null);
+    if(complete){
+     line.checkpoints[cpIndex].scan=values.slice(0,endIndex+1).reduce((sum,v)=>sum+Number(v||0),0);
+     erpScanApplied++;
+    }
+   });
+  });
   render();
   await loadResourcePanels();
-  msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
+  msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line · ${erpScanApplied?'Scan ERP tự động':'Chưa đủ dữ liệu ERP cho mốc Scan'}`);
   await loadIssues();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();
  }catch(e){msg('Lỗi tải: '+e.message)}
 }
