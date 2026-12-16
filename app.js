@@ -262,43 +262,9 @@ async function loadDay(){
    stageActuals:stageMap.get(x.id)||{}
   }));
   lines.forEach(applyCheckpointStageSources);
-  // ERP hourly Output is the source of Scan when a complete checkpoint window exists.
-  const {data:erpHourlyRows,error:erpHourlyError}=await sb.from('perf_erp_hourly_output')
-   .select('line_name,hour_index,output_qty,synced_at,team')
-   .eq('production_date',day.production_date).eq('shift',day.shift)
-   .order('synced_at',{ascending:false});
-  if(erpHourlyError)throw erpHourlyError;
-  const erpHourlyByKey=new Map();
-  (erpHourlyRows||[]).forEach(row=>{
-   const key=String(row.line_name||'').trim().toLocaleLowerCase('vi')+'|'+Number(row.hour_index);
-   if(!erpHourlyByKey.has(key))erpHourlyByKey.set(key,Number(row.output_qty||0));
-  });
-  let erpScanApplied=0;
-  // Checkpoint Scan is cumulative: each checkpoint includes the previous
-  // checkpoint total plus Output produced in the newly completed time window.
-  // Day: 08-11, 11-14, 14-16. Night: 20-23, 23-02, 02-04.
-  const checkpointEndHours=[2,5,7];
-  lines.forEach(line=>{
-   const prefix=String(line.line_name||'').trim().toLocaleLowerCase('vi');
-   const values=Array.from({length:12},(_,i)=>erpHourlyByKey.has(prefix+'|'+i)?erpHourlyByKey.get(prefix+'|'+i):null);
-   let cumulativeScan=0;
-   let previousEndIndex=-1;
-   checkpointEndHours.forEach((endIndex,cpIndex)=>{
-    const allHoursAvailable=values.slice(0,endIndex+1).every(v=>v!==null);
-    if(allHoursAvailable){
-     const intervalOutput=values
-      .slice(previousEndIndex+1,endIndex+1)
-      .reduce((sum,value)=>sum+Number(value||0),0);
-     cumulativeScan+=intervalOutput;
-     line.checkpoints[cpIndex].scan=cumulativeScan;
-     erpScanApplied++;
-    }
-    previousEndIndex=endIndex;
-   });
-  });
   render();
   await loadResourcePanels();
-  msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line · ${erpScanApplied?'Scan ERP tự động':'Chưa đủ dữ liệu ERP cho mốc Scan'}`);
+  msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
   await loadIssues();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();
  }catch(e){msg('Lỗi tải: '+e.message)}
 }
