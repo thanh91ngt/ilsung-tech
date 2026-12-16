@@ -500,7 +500,7 @@ function renderResourcePanels(){
 async function saveResourceTable(table,store,keys,statusId){
  try{
   if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
-  const grouped=new Map();document.querySelectorAll('[data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
+  const grouped=new Map();document.querySelectorAll((statusId==='manpowerStatus'?'[data-tab="manpower"]':'[data-tab="otstandard"]')+' [data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
   for(const [lineId,values] of grouped){const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
   statusId==='manpowerStatus'?$('manpowerStatus').textContent='Đã lưu dữ liệu nhân lực.':$('otStatus').textContent='Đã lưu dữ liệu OT.';
   renderResourcePanels();
