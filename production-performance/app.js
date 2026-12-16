@@ -1,6 +1,6 @@
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,isViewerUser=false,currentAuthUserId=null,excelImportRows=[];const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,isViewerUser=false,currentAuthUserId=null,excelImportRows=[];let modelManpowerStandards=new Map();const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
 function activateTab(name){
  const panels=[...document.querySelectorAll('#app .tab-panel')];
  const target=panels.find(panel=>panel.dataset.tab===name);
@@ -126,7 +126,7 @@ async function commitLineExcel(){
  }catch(e){$('lineExcelStatus').textContent='Lỗi nhập dữ liệu: '+e.message;$('commitLineExcel').disabled=false}
 }
 function makeLine(data={}){return {id:data.id||crypto.randomUUID(),dbid:data.id||null,line_name:data.line_name||`Line ${lines.length+1}`,model:data.model||'',uph:Number(data.uph||0),meal_minutes:Number(data.meal_minutes||70),ot_hours:Number(data.ot_hours||0),checkpoints:data.checkpoints||checkpoints.map(()=>({target:0,machine_press:0,scan:0})),stageActuals:data.stageActuals||{}}}
-function render(){ $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>`<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}"></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${c.scan}"></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`).join('')}<td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><b>${fmt(forecast(l))}</b></td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(String(e.target.value||0).replace(',','.'));else l[f]=e.target.value;render();if(f==='ot_hours'){renderResourcePanels();$('otStatus').textContent='Đã cập nhật đăng ký OT tạm thời theo số giờ vừa chọn. Nhấn Lưu dữ liệu ở tab Nhập liệu để ghi nhận chính thức.'}}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery()}
+function render(){ $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>`<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}"></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${c.scan}"></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`).join('')}<td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><b>${fmt(forecast(l))}</b></td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(String(e.target.value||0).replace(',','.'));else l[f]=e.target.value;render();if(f==='model'){const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));if(mapped&&l.dbid){const d={...(manpowerData.get(l.dbid)||{}),standard_employee:Number(mapped.standard_employee_mp||0)};manpowerData.set(l.dbid,d);renderResourcePanels();$('manpowerStatus').textContent='Đã tự nhận tiêu chuẩn Nhân viên theo Model. Nhấn Lưu dữ liệu sản xuất hoặc Lưu dữ liệu nhân lực để ghi nhận.'}}if(f==='ot_hours'){renderResourcePanels();$('otStatus').textContent='Đã cập nhật đăng ký OT tạm thời theo số giờ vừa chọn. Nhấn Lưu dữ liệu ở tab Nhập liệu để ghi nhận chính thức.'}}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery()}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function ensureDay(){let d=$('prodDate').value,shift=$('shift').value;if(!d)return null;let {data,error}=await sb.from('perf_days').select('*').eq('production_date',d).eq('shift',shift).maybeSingle();if(error)throw error;if(!data){let r=await sb.from('perf_days').insert({production_date:d,shift}).select().single();if(r.error)throw r.error;data=r.data}return data}
 async function loadDay(){
@@ -214,6 +214,61 @@ async function loadUsage(){
   $('usageStatus').textContent='Usage lấy trực tiếp từ PostgreSQL và Storage. Băng thông/API requests và hạn mức gói Supabase không được tính trong các số liệu này.';
  }catch(e){$('usageStatus').textContent='Không tải được Usage: '+e.message}
 }
+function appendModelManpowerStandardRow(row={}){
+ const tr=document.createElement('tr');
+ const model=String(row.model||''),modelClass=String(row.model_class||'Normal'),productType=String(row.product_type||'');
+ const mp=Number(row.standard_employee_mp||0),fourG=Number(row.standard_employee_4g||0),effective=String(row.effective_from||'');
+ tr.dataset.original=row.model?JSON.stringify({model,model_class:modelClass,product_type:productType,standard_employee_mp:mp,standard_employee_4g:fourG}):'';
+ tr.innerHTML='<td><input type="text" data-ms-field="model" value="'+esc(model)+'" placeholder="Tên Model"></td>'
+  +'<td><input type="text" data-ms-field="model_class" value="'+esc(modelClass)+'" placeholder="Normal / Block 3"></td>'
+  +'<td><input type="text" data-ms-field="product_type" value="'+esc(productType)+'" placeholder="Smart / Tab..."></td>'
+  +'<td><input type="number" min="0" step="1" data-ms-field="standard_employee_mp" value="'+mp+'"></td>'
+  +'<td><input type="number" min="0" step="1" data-ms-field="standard_employee_4g" value="'+fourG+'"></td>'
+  +'<td class="muted">'+(effective||'Model mới')+'</td>';
+ $('modelManpowerStandardRows').appendChild(tr);
+}
+async function loadModelManpowerStandardAdmin(){
+ try{
+  if(!isAdminUser)return;
+  const effectiveDate=$('modelManpowerStandardDate').value||today();
+  const {data,error}=await sb.from('perf_model_manpower_standards').select('model,model_class,product_type,standard_employee_mp,standard_employee_4g,effective_from').lte('effective_from',effectiveDate).order('effective_from',{ascending:false});
+  if(error)throw error;
+  const latest=new Map();
+  (data||[]).forEach(row=>{const key=normalizeModelKey(row.model);if(key&&!latest.has(key))latest.set(key,row)});
+  $('modelManpowerStandardRows').innerHTML='';
+  [...latest.values()].sort((a,b)=>a.model.localeCompare(b.model,'vi')).forEach(appendModelManpowerStandardRow);
+  $('modelManpowerStandardStatus').textContent='Đã tải '+latest.size+' Model theo ngày hiệu lực '+effectiveDate+'. Chỉ các dòng thay đổi mới được lưu thành phiên bản mới.';
+ }catch(e){$('modelManpowerStandardStatus').textContent='Lỗi tải tiêu chuẩn Model: '+e.message}
+}
+async function saveModelManpowerStandards(){
+ try{
+  if(!isAdminUser)throw Error('Chỉ Admin được cập nhật tiêu chuẩn nhân lực.');
+  const effectiveDate=$('modelManpowerStandardDate').value;
+  if(!effectiveDate)throw Error('Vui lòng chọn ngày hiệu lực.');
+  const rows=[...$('modelManpowerStandardRows').querySelectorAll('tr')],seen=new Set(),changes=[];
+  for(const tr of rows){
+   const get=k=>tr.querySelector('[data-ms-field="'+k+'"]')?.value??'';
+   const model=String(get('model')).trim().replace(/\s+/g,' ');
+   if(!model)throw Error('Tên Model không được để trống.');
+   const key=normalizeModelKey(model);if(seen.has(key))throw Error('Model bị trùng: '+model);seen.add(key);
+   const current={model,model_class:String(get('model_class')).trim()||'Normal',product_type:String(get('product_type')).trim(),standard_employee_mp:Number(get('standard_employee_mp')||0),standard_employee_4g:Number(get('standard_employee_4g')||0)};
+   if(!Number.isInteger(current.standard_employee_mp)||current.standard_employee_mp<0||!Number.isInteger(current.standard_employee_4g)||current.standard_employee_4g<0)throw Error('Tiêu chuẩn MP và 4g phải là số nguyên không âm. Model: '+model);
+   let original=null;try{original=tr.dataset.original?JSON.parse(tr.dataset.original):null}catch{}
+   const normalizedOriginal=original?{model:String(original.model).trim().replace(/\s+/g,' '),model_class:original.model_class||'Normal',product_type:original.product_type||'',standard_employee_mp:Number(original.standard_employee_mp||0),standard_employee_4g:Number(original.standard_employee_4g||0)}:null;
+   if(JSON.stringify(current)!==JSON.stringify(normalizedOriginal))changes.push(current);
+  }
+  if(!changes.length){$('modelManpowerStandardStatus').textContent='Không có thay đổi. Tiêu chuẩn hiện tại được giữ nguyên.';showSaveToast('Không có thay đổi tiêu chuẩn Model.');return}
+  for(const row of changes){
+   const payload={...row,effective_from:effectiveDate,updated_by:currentAuthUserId,updated_at:new Date().toISOString()};
+   const {error}=await sb.from('perf_model_manpower_standards').upsert(payload,{onConflict:'model,effective_from'});
+   if(error)throw error;
+  }
+  await loadModelManpowerStandardAdmin();
+  if(currentDay?.production_date===effectiveDate)await loadResourcePanels();
+  $('modelManpowerStandardStatus').textContent='Đã lưu '+changes.length+' Model từ ngày '+effectiveDate+'. Model không thay đổi không tạo phiên bản mới.';
+  showSaveToast('Đã lưu tiêu chuẩn nhân lực theo Model.');
+ }catch(e){$('modelManpowerStandardStatus').textContent='Lỗi lưu tiêu chuẩn Model: '+e.message;showSaveToast('Không thể lưu tiêu chuẩn Model: '+e.message,true)}
+}
 async function loadAccountAdmin(){
  try{
   const {data:users,error}=await sb.from('profiles').select('id,email,role,approved,created_at').order('email');
@@ -234,7 +289,7 @@ async function loadAuditLogs(){
   if(to)q=q.lt('changed_at',new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString());
   if(table!=='all')q=q.eq('table_name',table);
   const {data,error}=await q;if(error)throw error;
-  const labels={perf_lines:'Cấu hình Line',perf_checkpoints:'Máy ép / Scan',perf_stage_actuals:'Công đoạn',perf_issues:'Sự cố'};
+  const labels={perf_lines:'Cấu hình Line',perf_checkpoints:'Máy ép / Scan',perf_stage_actuals:'Công đoạn',perf_issues:'Sự cố',perf_model_manpower_standards:'Tiêu chuẩn nhân lực Model'};
   const ops={INSERT:'Thêm mới',UPDATE:'Cập nhật',DELETE:'Xóa'};
   $('auditRows').innerHTML=(data||[]).map(x=>{
    const before=x.old_data?JSON.stringify(x.old_data,null,2):'Không có (bản ghi mới)';
@@ -477,13 +532,38 @@ let manpowerData=new Map(),otData=new Map();
 const resourceNum=(id,key)=>Number(document.querySelector('[data-resource="'+id+'"][data-key="'+key+'"]')?.value||0);
 function resourceInput(id,key,value,disabled=false){return '<input type="number" min="0" step="1" data-resource="'+id+'" data-key="'+key+'" value="'+Number(value||0)+'" '+(disabled?'disabled':'')+'>'}
 function resourceBalance(a,b){const v=Number(a||0)-Number(b||0);return '<span class="'+(v<0?'balance-negative':v>0?'balance-positive':'')+'">'+(v<0?'('+fmt(Math.abs(v))+')':v===0?'-':fmt(v))+'</span>'}
+function normalizeModelKey(value){return String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi-VN')}
+async function loadModelManpowerStandards(date){
+ const effectiveDate=date||currentDay?.production_date||today();
+ const {data,error}=await sb.from('perf_model_manpower_standards').select('model,model_class,product_type,standard_employee_mp,standard_employee_4g,effective_from').lte('effective_from',effectiveDate).order('effective_from',{ascending:false});
+ if(error)throw error;
+ modelManpowerStandards=new Map();
+ (data||[]).forEach(row=>{const key=normalizeModelKey(row.model);if(key&&!modelManpowerStandards.has(key))modelManpowerStandards.set(key,row)});
+ return modelManpowerStandards;
+}
+async function applyModelEmployeeStandards(){
+ const writes=[];
+ for(const line of lines.filter(x=>x.dbid)){
+  const standard=modelManpowerStandards.get(normalizeModelKey(line.model));
+  if(!standard)continue;
+  const employeeStandard=Math.max(0,Math.floor(Number(standard.standard_employee_mp)||0));
+  const existing=manpowerData.get(line.dbid)||{};
+  if(Number(existing.standard_employee??0)!==employeeStandard){
+   manpowerData.set(line.dbid,{...existing,standard_employee:employeeStandard});
+   if(isAdminUser)writes.push({line_id:line.dbid,standard_employee:employeeStandard,updated_at:new Date().toISOString()});
+  }
+ }
+ for(const payload of writes){const {error}=await sb.from('perf_manpower').upsert(payload,{onConflict:'line_id'});if(error)throw error}
+}
 async function loadResourcePanels(){
  if(!currentDay||!lines.length){$('manpowerRows').innerHTML='<tr><td colspan="12">Chưa có Line.</td></tr>';$('otRows').innerHTML='<tr><td colspan="17">Chưa có Line.</td></tr>';return}
+ await loadModelManpowerStandards(currentDay.production_date);
  const ids=lines.filter(l=>l.dbid).map(l=>l.dbid);
- if(!ids.length)return;
+ if(!ids.length){renderResourcePanels();return}
  const [m,o]=await Promise.all([sb.from('perf_manpower').select('*').in('line_id',ids),sb.from('perf_ot_daily').select('*').in('line_id',ids)]);
  if(m.error)throw m.error;if(o.error)throw o.error;
  manpowerData=new Map((m.data||[]).map(x=>[x.line_id,x]));otData=new Map((o.data||[]).map(x=>[x.line_id,x]));
+ await applyModelEmployeeStandards();
  renderResourcePanels();
  if(!isViewerUser)await persistDerivedOTRegistrations();
 }
@@ -535,7 +615,17 @@ function renderOTHoursSummary(){
 function renderResourcePanels(){
  deriveOTRegistrations();
  const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
- const mRows=lines.filter(l=>l.dbid).map(l=>{const d=manpowerData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+esc(l.model||'-')+'</td>'+fields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ const mRows=lines.filter(l=>l.dbid).map(l=>{
+  const d=manpowerData.get(l.dbid)||{};
+  const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));
+  const employeeStandard=mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0);
+  return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+esc(l.model||'-')+'</td>'
+   +'<td>'+resourceInput(l.dbid,'standard_employee',employeeStandard,true)+'</td>'
+   +['leader','support'].map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td>').join('')
+   +fields.map(k=>'<td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td>').join('')
+   +fields.map(k=>'<td>'+resourceBalance(k==='employee'?employeeStandard:d['standard_'+k],d['actual_'+k])+'</td>').join('')
+   +'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>';
+ }).join('');
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
@@ -548,7 +638,7 @@ async function saveResourceTable(table,store,keys,statusId){
  try{
   if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
   const grouped=new Map();document.querySelectorAll((statusId==='manpowerStatus'?'[data-tab="manpower"]':'[data-tab="otstandard"]')+' [data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
-  for(const [lineId,values] of grouped){if(statusId==='otStatus')delete values.standard_hours;const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
+  for(const [lineId,values] of grouped){if(!isAdminUser)delete values.standard_employee;if(statusId==='otStatus')delete values.standard_hours;const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
   if(statusId==='manpowerStatus'){
    deriveOTRegistrations();
    for(const line of lines.filter(l=>l.dbid)){
@@ -582,9 +672,9 @@ async function clearProductionInputs(){
   await loadDay();
  }catch(e){msg('Lỗi xóa dữ liệu: '+e.message);showSaveToast('Không thể xóa: '+e.message,true)}
 }
-$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');
+$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');$('modelManpowerStandardReload').onclick=loadModelManpowerStandardAdmin;$('modelManpowerStandardDate').onchange=loadModelManpowerStandardAdmin;$('modelManpowerStandardAdd').onclick=()=>appendModelManpowerStandardRow();$('modelManpowerStandardSave').onclick=saveModelManpowerStandards;
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
 $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
-async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}await loadDay()}
+async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}await loadDay()}
 initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
