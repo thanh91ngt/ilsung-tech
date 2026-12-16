@@ -790,7 +790,6 @@ async function loadResourcePanels(){
  manpowerData=new Map((m.data||[]).map(x=>[x.line_id,x]));otData=new Map((o.data||[]).map(x=>[x.line_id,x]));
  await applyModelEmployeeStandards();
  renderResourcePanels();
- if(!isViewerUser)await persistDerivedOTRegistrations();
 }
 function otFieldForHours(hours){
  const n=Number(String(hours??0).replace(',','.'));
