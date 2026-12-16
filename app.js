@@ -274,16 +274,26 @@ async function loadDay(){
    if(!erpHourlyByKey.has(key))erpHourlyByKey.set(key,Number(row.output_qty||0));
   });
   let erpScanApplied=0;
+  // Checkpoint Scan is cumulative: each checkpoint includes the previous
+  // checkpoint total plus Output produced in the newly completed time window.
+  // Day: 08-11, 11-14, 14-16. Night: 20-23, 23-02, 02-04.
   const checkpointEndHours=[2,5,7];
   lines.forEach(line=>{
    const prefix=String(line.line_name||'').trim().toLocaleLowerCase('vi');
    const values=Array.from({length:12},(_,i)=>erpHourlyByKey.has(prefix+'|'+i)?erpHourlyByKey.get(prefix+'|'+i):null);
+   let cumulativeScan=0;
+   let previousEndIndex=-1;
    checkpointEndHours.forEach((endIndex,cpIndex)=>{
-    const complete=values.slice(0,endIndex+1).every(v=>v!==null);
-    if(complete){
-     line.checkpoints[cpIndex].scan=values.slice(0,endIndex+1).reduce((sum,v)=>sum+Number(v||0),0);
+    const allHoursAvailable=values.slice(0,endIndex+1).every(v=>v!==null);
+    if(allHoursAvailable){
+     const intervalOutput=values
+      .slice(previousEndIndex+1,endIndex+1)
+      .reduce((sum,value)=>sum+Number(value||0),0);
+     cumulativeScan+=intervalOutput;
+     line.checkpoints[cpIndex].scan=cumulativeScan;
      erpScanApplied++;
     }
+    previousEndIndex=endIndex;
    });
   });
   render();
