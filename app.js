@@ -722,9 +722,11 @@ const tabSaveButtons={input:'saveAll',manpower:'manpowerSave',otstandard:'otSave
 const tabEditButtons={input:'editInputData',manpower:'editManpowerData',otstandard:'editOTData',stages:'editStageData',issues:'editIssueData',admin:'editModelStandardData'};
 function tabLockKey(tab){return 'pp-lock:'+String(currentAuthUserId||'guest')+':'+String(currentDay?.id||'no-day')+':'+tab}
 function isTabLocked(tab){try{return localStorage.getItem(tabLockKey(tab))==='1'}catch{return false}}
+const tabLockRegions={input:['lineRows'],manpower:['manpowerRows'],otstandard:['otRows','otBulkEditor'],stages:['stageRows'],issues:['issueForm'],admin:['modelManpowerStandardRows']};
 function setTabLocked(tab,locked){
  locked=!!locked;
  try{if(locked)localStorage.setItem(tabLockKey(tab),'1');else localStorage.removeItem(tabLockKey(tab))}catch{}
+ (tabLockRegions[tab]||[]).forEach(id=>{const region=$(id);if(region){if(locked){region.setAttribute('inert','');region.setAttribute('aria-disabled','true');region.dataset.locked='1'}else{region.removeAttribute('inert');region.removeAttribute('aria-disabled');delete region.dataset.locked}}});
  const selector=tabLockSelectors[tab];
  if(selector)document.querySelectorAll(selector).forEach(el=>{
   if(el.dataset.ppOriginalDisabled===undefined)el.dataset.ppOriginalDisabled=el.disabled?'1':'0';
