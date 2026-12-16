@@ -20,7 +20,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://next.il-sungtech.com/desk/visitor-management/actual-production-input*"
+        "https://next.il-sungtech.com/desk/visitor-management/actual-production-input*",
+        "https://next.il-sungtech.com/desk/il-sung-tech-erp/actual-production-input*"
       ],
       "js": [
         "main-world.js"
@@ -30,7 +31,8 @@
     },
     {
       "matches": [
-        "https://next.il-sungtech.com/desk/visitor-management/actual-production-input*"
+        "https://next.il-sungtech.com/desk/visitor-management/actual-production-input*",
+        "https://next.il-sungtech.com/desk/il-sung-tech-erp/actual-production-input*"
       ],
       "js": [
         "content.js"
