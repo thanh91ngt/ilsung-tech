@@ -37,6 +37,14 @@ function initModuleTabs(){
 }
 function msg(t){$('dayStatus').textContent=t}
 let saveToastTimer=null;function showSaveToast(message='Đã lưu hoàn thành',isError=false){const box=$('saveToast');if(!box)return;$('saveToastText').textContent=message;box.classList.toggle('error',!!isError);box.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>box.classList.remove('show'),3200)}function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}
+function getProductionShiftNow(now=new Date()){
+ const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(now).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));
+ const hour=Number(p.hour),d=new Date(Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day)));
+ if(hour>=8&&hour<20)return {date:p.year+'-'+p.month+'-'+p.day,shift:'day'};
+ if(hour<8)d.setUTCDate(d.getUTCDate()-1);
+ return {date:d.toISOString().slice(0,10),shift:'night'};
+}
+function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prodDate').value=v.date;$('shift').value=v.shift;return v;}
 function hoursAt(cp){return cp===0?3:cp===1?6:8}function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=line.meal_minutes/60;return Math.max(0,h)}
 function target(cp,line){return Math.floor(line.uph*productiveHours(cp,line))}
 function pct(a,b){return b>0?(a/b*100):0}
@@ -129,6 +137,14 @@ function makeLine(data={}){return {id:data.id||crypto.randomUUID(),dbid:data.id|
 function render(){ $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>`<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}"></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${c.scan}"></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`).join('')}<td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><b>${fmt(forecast(l))}</b></td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(String(e.target.value||0).replace(',','.'));else l[f]=e.target.value;render();if(f==='model'){const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));if(mapped&&l.dbid){const d={...(manpowerData.get(l.dbid)||{}),standard_employee:Number(mapped.standard_employee_mp||0)};manpowerData.set(l.dbid,d);renderResourcePanels();$('manpowerStatus').textContent='Đã tự nhận tiêu chuẩn Nhân viên theo Model. Nhấn Lưu dữ liệu sản xuất hoặc Lưu dữ liệu nhân lực để ghi nhận.'}}if(f==='ot_hours'){renderResourcePanels();$('otStatus').textContent='Đã cập nhật đăng ký OT tạm thời theo số giờ vừa chọn. Nhấn Lưu dữ liệu ở tab Nhập liệu để ghi nhận chính thức.'}}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery()}
 
 
+function applyRankedRowStyle(tbodyId,severities){
+ const body=$(tbodyId);if(!body)return;
+ [...body.querySelectorAll('tr')].forEach((row,i)=>{
+  row.classList.remove('line-warning-red','line-warning-orange','line-warning-yellow');
+  const n=severities[i]||0;
+  if(n>=3)row.classList.add('line-warning-red');else if(n===2)row.classList.add('line-warning-orange');else if(n===1)row.classList.add('line-warning-yellow');
+ });
+}
 function analyzeLineWarnings(){
  const result=new Map();
  const add=(line,severity,reason)=>{
@@ -521,10 +537,7 @@ function updateProductionManager(){
   const issueSummary=topIssue?topIssue[0]+' ('+topIssue[1].count+')':'—';
   const stageInfo=analyzeStages(l),bottleneck=!!stageInfo.candidate;
   return {line:l.line_name,model:l.model,cp,target:targetValue,press,scan,attainment,gap,status,bottleneck,stageCandidate:stageInfo.candidate,stageCount:stageInfo.count,stageGap:stageInfo.maxGap,openIssues:openIssues.length,issueSummary};
- }).sort((a,b)=>{
-  const rank=x=>x.bottleneck?0:x.status==='Sản lượng thấp'?1:x.status==='Chưa có Scan'?2:x.status==='Cần theo dõi'?3:4;
-  return rank(a)-rank(b)||a.attainment-b.attainment;
- });
+ }).sort((a,b)=>a.attainment-b.attainment||b.gap-a.gap);
  lastPmRows=rows;
  const valid=rows.filter(r=>r.cp>=0),sumTarget=valid.reduce((s,r)=>s+r.target,0),sumScan=valid.reduce((s,r)=>s+r.scan,0),sumPress=valid.reduce((s,r)=>s+r.press,0);
  const low=rows.filter(r=>r.status==='Sản lượng thấp').length,bottle=rows.filter(r=>r.bottleneck).length,stageMissing=rows.filter(r=>(r.stageCount||0)<2).length;
@@ -545,7 +558,7 @@ function updateProductionRecovery(){
   const action=shortfall===null?'Nhập sản lượng Test Vision':shortfall===0?'Duy trì nhịp sản xuất':info.candidate?'Ưu tiên xử lý '+info.candidate:'Bố trí bù sản lượng và theo dõi Scan';
   const priority=shortfall===null?2:shortfall>0?0:1;
   return {line:l.line_name,targetEnd,actual,shortfall,rate,action,priority};
- }).sort((a,b)=>a.priority-b.priority||(b.shortfall||0)-(a.shortfall||0));
+ }).sort((a,b)=>(b.shortfall??-1)-(a.shortfall??-1)||(b.rate??-1)-(a.rate??-1));
  lastRecoveryRows=rows;
  $('recoveryRows').innerHTML=rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.line)+'</td><td>'+fmt(r.targetEnd)+'</td><td>'+(r.actual===null?'—':fmt(r.actual))+'</td><td class="'+(r.shortfall>0?'negative':'positive')+'">'+(r.shortfall===null?'Chưa có dữ liệu':fmt(r.shortfall))+'</td><td>'+(r.rate===null?'Nhập giờ còn lại':fmt(r.rate)+'/giờ')+'</td><td>'+esc(r.action)+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Chưa có Line.</td></tr>';
  const known=rows.filter(r=>r.shortfall!==null),total=known.reduce((n,r)=>n+r.shortfall,0);
@@ -573,7 +586,7 @@ function updateRiskPanel(){
   const required=remain>0?Math.max(0,(planned-latest.actual)/remain):0;
   const status=projected>=planned?'Dự kiến đạt':attainment>=90?'Cần theo dõi':'Nguy cơ không đạt';
   return {line:l.line_name,actual:latest.actual,forecast:projected,planned,gap,required,status,className:status==='Dự kiến đạt'?'positive':status==='Cần theo dõi'?'':'negative'};
- }).sort((a,b)=>{const rank=x=>x.status==='Nguy cơ không đạt'?0:x.status==='Cần theo dõi'?1:x.status==='Chưa nhập Scan'?2:3;return rank(a)-rank(b)||b.gap-a.gap;});
+ }).sort((a,b)=>b.gap-a.gap||a.forecast-b.forecast);
  lastRiskRows=rows;
  const danger=rows.filter(r=>r.status==='Nguy cơ không đạt').length,watch=rows.filter(r=>r.status==='Cần theo dõi').length,missing=rows.filter(r=>r.status==='Chưa nhập Scan').length;
  $('riskKpis').innerHTML=`<div class="kpi">Line nguy cơ<b class="negative">${danger}</b><span class="muted">Dự báo dưới 90% Target</span></div><div class="kpi">Line cần theo dõi<b>${watch}</b><span class="muted">Dự báo từ 90% đến dưới 100%</span></div><div class="kpi">Chưa nhập Scan<b>${missing}</b><span class="muted">Chưa đủ dữ liệu dự báo</span></div><div class="kpi">Tổng Line<b>${rows.length}</b><span class="muted">${currentDay?esc(currentDay.production_date)+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm'):'Chưa mở ngày'}</span></div>`;
@@ -649,7 +662,7 @@ async function buildPeriodReport(){
     const d=dayMeta.get(l.day_id);row.days.add(d.production_date);row.dayKeys.add(d.production_date+'_'+d.shift);row.scan+=value;lineTotals.set(key,row);activeDays.add(d.production_date);grand+=value;
    }
   }
-  lastReportRows=[...lineTotals.values()].map(r=>({line:r.line,days:r.days.size,scan:r.scan,avg:r.days.size?r.scan/r.days.size:0,share:grand?r.scan/grand*100:0})).sort((a,b)=>b.scan-a.scan);
+  lastReportRows=[...lineTotals.values()].map(r=>({line:r.line,days:r.days.size,scan:r.scan,avg:r.days.size?r.scan/r.days.size:0,share:grand?r.scan/grand*100:0})).sort((a,b)=>a.share-b.share||a.avg-b.avg);
   lastReportMeta={from,to,shift,days:activeDays.size,total:grand};
   $('reportKpis').innerHTML=`<div class="kpi">Tổng Scan<b>${fmt(grand)}</b><span class="muted">${from} → ${to}</span></div><div class="kpi">Ngày có sản lượng<b>${activeDays.size}</b><span class="muted">Ngày có ít nhất một Line có Scan</span></div><div class="kpi">Số Line<b>${lastReportRows.length}</b><span class="muted">Trong phạm vi được cấp quyền</span></div><div class="kpi">Trung bình/ngày<b>${fmt(activeDays.size?grand/activeDays.size:0)}</b><span class="muted">Tổng Scan / ngày có dữ liệu</span></div>`;
   $('reportRows').innerHTML=lastReportRows.length?lastReportRows.map(r=>`<tr><td>${esc(r.line)}</td><td>${r.days}</td><td>${fmt(r.scan)}</td><td>${fmt(r.avg)}</td><td>${fmt(r.share)}%</td></tr>`).join(''):'<tr><td colspan="5" class="muted">Không có dữ liệu Scan trong khoảng đã chọn.</td></tr>';
@@ -773,7 +786,11 @@ function renderOTHoursSummary(){
 function renderResourcePanels(){
  deriveOTRegistrations();
  const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
- const mRows=lines.filter(l=>l.dbid).map(l=>{
+ const manpowerLines=lines.filter(l=>l.dbid).slice().sort((a,b)=>{
+  const score=line=>{const d=manpowerData.get(line.dbid)||{};return ['employee','leader','support'].reduce((v,k)=>v+Number(d['standard_'+k]||0)-Number(d['actual_'+k]||0),0)};
+  return score(a)-score(b);
+ });
+ const mRows=manpowerLines.map(l=>{
   const d=manpowerData.get(l.dbid)||{};
   const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));
   const employeeStandard=mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0);
@@ -785,10 +802,16 @@ function renderResourcePanels(){
    +'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>';
  }).join('');
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
+ applyRankedRowStyle('manpowerRows',manpowerLines.map(l=>{const d=manpowerData.get(l.dbid)||{};return ['employee','leader','support'].reduce((v,k)=>v+Number(d['standard_'+k]||0)-Number(d['actual_'+k]||0),0)<0?3:0;}));
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
- const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td>'+(otEditMode?'<input type="checkbox" class="ot-line-select" data-line="'+l.dbid+'" '+(otSelectedLines.has(l.dbid)?'checked':'')+'> ':'')+'<b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ const otLines=lines.filter(l=>l.dbid).slice().sort((a,b)=>{
+  const score=line=>{const d=otData.get(line.dbid)||{},w={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};return Object.entries(w).reduce((v,[k,h])=>v+(Number(d['actual_'+k]||0)-Number(d['standard_'+k]||0))*h,0)};
+  return score(b)-score(a);
+ });
+ const oRows=otLines.map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td>'+(otEditMode?'<input type="checkbox" class="ot-line-select" data-line="'+l.dbid+'" '+(otSelectedLines.has(l.dbid)?'checked':'')+'> ':'')+'<b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
  $('otRows').innerHTML=oRows||'<tr><td colspan="17">Chưa có Line trong ngày/ca này.</td></tr>';
+ applyRankedRowStyle('otRows',otLines.map(l=>{const d=otData.get(l.dbid)||{},w={'1':1,'2':2,'25':2.5,'3':3,'35':3.5},g=Object.entries(w).reduce((v,[k,h])=>v+(Number(d['actual_'+k]||0)-Number(d['standard_'+k]||0))*h,0);return g>0?3:0;}));
  $('otRows').querySelectorAll('input[data-resource][data-key^="standard_"]').forEach(el=>el.addEventListener('input',()=>{const d={...(otData.get(el.dataset.resource)||{})};d[el.dataset.key]=Number(el.value||0);otData.set(el.dataset.resource,d);renderOTHoursSummary()}));
  $('otRows').querySelectorAll('.ot-line-select').forEach(el=>el.addEventListener('change',()=>{if(el.checked)otSelectedLines.add(el.dataset.line);else otSelectedLines.delete(el.dataset.line);updateOTBulkEditor()}));
  renderOTHoursSummary();
@@ -839,7 +862,7 @@ $('otEditToggle').onclick=toggleOTEditMode;$('otBulkApply').onclick=applyOTBulkV
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
 $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{try{$('login').disabled=true;$('loginMsg').textContent='Đang đăng nhập...';const {data,error}=await sb.functions.invoke('username-login',{body:{username:$('username').value.trim().toLowerCase(),password:$('password').value}});if(error)throw error;if(data?.error)throw Error(data.error);if(!data?.session?.access_token||!data?.session?.refresh_token)throw Error('Không nhận được phiên đăng nhập.');const {error:sessionError}=await sb.auth.setSession(data.session);if(sessionError)throw sessionError;$('loginMsg').textContent='Đăng nhập thành công';await boot()}catch(e){$('loginMsg').textContent='Đăng nhập thất bại: '+e.message}finally{$('login').disabled=false}};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('saveStageActuals').onclick=saveStageActuals;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
-async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved,username').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(profile.username||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}await loadDay()}
+async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved,username').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(profile.username||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}applyOperationalShiftDefaults();await loadDay()}
 initModuleTabs();installLowestLineWarnings();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
 
 /* Shared Excel export and direct-print tools for every production tab */
