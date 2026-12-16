@@ -128,48 +128,76 @@ async function commitLineExcel(){
 function makeLine(data={}){return {id:data.id||crypto.randomUUID(),dbid:data.id||null,line_name:data.line_name||`Line ${lines.length+1}`,model:data.model||'',uph:Number(data.uph||0),meal_minutes:Number(data.meal_minutes||70),ot_hours:Number(data.ot_hours||0),checkpoints:data.checkpoints||checkpoints.map(()=>({target:0,machine_press:0,scan:0})),stageActuals:data.stageActuals||{}}}
 function render(){ $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>`<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}"></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${c.scan}"></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`).join('')}<td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><b>${fmt(forecast(l))}</b></td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(String(e.target.value||0).replace(',','.'));else l[f]=e.target.value;render();if(f==='model'){const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));if(mapped&&l.dbid){const d={...(manpowerData.get(l.dbid)||{}),standard_employee:Number(mapped.standard_employee_mp||0)};manpowerData.set(l.dbid,d);renderResourcePanels();$('manpowerStatus').textContent='Đã tự nhận tiêu chuẩn Nhân viên theo Model. Nhấn Lưu dữ liệu sản xuất hoặc Lưu dữ liệu nhân lực để ghi nhận.'}}if(f==='ot_hours'){renderResourcePanels();$('otStatus').textContent='Đã cập nhật đăng ký OT tạm thời theo số giờ vừa chọn. Nhấn Lưu dữ liệu ở tab Nhập liệu để ghi nhận chính thức.'}}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery()}
 
-function lowestFourLineNames(){
- const ranked=lines.map(line=>{
-  let cp=-1,chosen=null;
-  for(let i=checkpoints.length-1;i>=0;i--){
-   const c=line.checkpoints?.[i];
-   if(c&&(Number(c.target||0)>0||Number(c.scan||0)>0||Number(c.machine_press||0)>0)){cp=i;chosen=c;break;}
+
+function analyzeLineWarnings(){
+ const result=new Map();
+ const add=(line,severity,reason)=>{
+  const key=String(line.line_name||'').trim().toLocaleLowerCase('vi');if(!key)return;
+  const item=result.get(key)||{severity:0,reasons:[]};
+  item.severity=Math.max(item.severity,severity);item.reasons.push(reason);result.set(key,item);
+ };
+ lines.forEach(line=>{
+  const latest=getLatestScan(line);
+  if(latest){
+   const goal=Number(line.checkpoints[latest.cp]?.target||target(latest.cp,line)||0);
+   const rate=goal>0?latest.actual/goal*100:null;
+   if(rate!==null&&rate<80)add(line,3,'Hiệu suất Scan rất thấp: '+fmt(rate)+'% Target');
+   else if(rate!==null&&rate<90)add(line,2,'Hiệu suất Scan thấp: '+fmt(rate)+'% Target');
+   else if(rate!==null&&rate<100)add(line,1,'Scan chưa đạt Target: '+fmt(rate)+'%');
+  }else add(line,1,'Chưa có dữ liệu Scan');
+  const ot=otData.get(line.dbid)||{};
+  const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
+  const actualOT=Object.entries(weights).reduce((sum,[k,h])=>sum+Number(ot['actual_'+k]||0)*h,0);
+  const standardOT=Object.entries(weights).reduce((sum,[k,h])=>sum+Number(ot['standard_'+k]||0)*h,0);
+  if(actualOT>0&&standardOT>0){
+   const over=actualOT-standardOT,ratio=actualOT/standardOT;
+   if(over>=4&&ratio>=1.5)add(line,3,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ ('+fmt(ratio*100)+'%)');
+   else if(over>=2&&ratio>=1.2)add(line,2,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ');
+   else if(over>0)add(line,1,'OT cao hơn tiêu chuẩn '+fmt(over)+' người-giờ');
+  }else if(Number(line.ot_hours||0)>=3)add(line,1,'Thời lượng OT đăng ký '+fmt(line.ot_hours)+' giờ');
+  const manpower=manpowerData.get(line.dbid)||{};
+  const standard=Number(manpower.standard_employee||0),actual=Number(manpower.actual_employee||0);
+  if(standard>0&&actual<standard){
+   const shortage=standard-actual,rate=actual/standard*100;
+   add(line,rate<80?3:rate<90?2:1,'Thiếu nhân lực '+fmt(shortage)+' người so với tiêu chuẩn');
   }
-  if(!chosen)return null;
-  const targetValue=Number(chosen.target||target(cp,line)||0);
-  if(targetValue<=0)return null;
-  const scan=Number(chosen.scan||0);
-  return {name:String(line.line_name||'').trim(),attainment:scan/targetValue*100,scan,target:targetValue,cp};
- }).filter(x=>x&&x.name);
- ranked.sort((a,b)=>a.attainment-b.attainment||a.scan-b.scan||a.name.localeCompare(b.name,'vi'));
- return new Set(ranked.slice(0,4).map(x=>x.name.toLocaleLowerCase('vi')));
+  const stages=analyzeStages(line);
+  if(stages.maxGap>0&&stages.pairs.length){
+   const pair=stages.pairs.find(p=>p.downstream===stages.candidate);
+   const ratio=pair&&pair.input>0?pair.gap/pair.input:0;
+   if(ratio>=.3)add(line,3,'Chênh lệch công đoạn lớn tại '+stages.candidate+': '+fmt(stages.maxGap));
+   else if(ratio>=.15)add(line,2,'Có tích tụ trước '+stages.candidate+': '+fmt(stages.maxGap));
+   else if(stages.maxGap>0)add(line,1,'Chênh lệch công đoạn: '+fmt(stages.maxGap));
+  }
+  const issues=(lastIssueRows||[]).filter(x=>x.line_name===line.line_name&&x.status!=='resolved');
+  if(issues.length)add(line,issues.some(x=>String(x.severity||'').toLowerCase().match(/high|critical|cao|nghiêm trọng/))?3:2,'Có '+issues.length+' sự cố chưa xử lý');
+ });
+ return result;
 }
 function applyLowestLineWarnings(){
- const low=lowestFourLineNames();
+ const warnings=analyzeLineWarnings();
  document.querySelectorAll('#app .tab-panel tbody tr').forEach(row=>{
-  row.classList.remove('lowest-line-warning');
-  const input=row.querySelector('input[data-f="line_name"]');
-  let found=input?.value?.trim()?.toLocaleLowerCase('vi')||'';
-  if(!found){
-   const cells=[...row.querySelectorAll('td')];
-   for(const cell of cells){
+  row.classList.remove('line-warning-red','line-warning-orange','line-warning-yellow');
+  row.removeAttribute('title');
+  let name=row.querySelector('input[data-f="line_name"]')?.value?.trim()?.toLocaleLowerCase('vi')||'';
+  if(!name){
+   for(const cell of row.querySelectorAll('td')){
     const value=cell.textContent.trim().toLocaleLowerCase('vi');
-    if(low.has(value)){found=value;break;}
+    if(warnings.has(value)){name=value;break;}
    }
   }
-  if(found&&low.has(found))row.classList.add('lowest-line-warning');
+  const warning=warnings.get(name);if(!warning)return;
+  const cls=warning.severity>=3?'line-warning-red':warning.severity===2?'line-warning-orange':'line-warning-yellow';
+  row.classList.add(cls);row.title=warning.reasons.join(' • ');
  });
 }
 function installLowestLineWarnings(){
  if(document.getElementById('lowestLineWarningStyles'))return;
  const style=document.createElement('style');style.id='lowestLineWarningStyles';
- style.textContent='.tab-panel tbody tr.lowest-line-warning>td{background:rgba(220,38,38,.17)!important;border-top:1px solid rgba(248,113,113,.42)!important;border-bottom:1px solid rgba(248,113,113,.42)!important}.tab-panel tbody tr.lowest-line-warning>td:first-child{box-shadow:inset 4px 0 0 #ef4444}.tab-panel tbody tr.lowest-line-warning:hover>td{background:rgba(220,38,38,.25)!important}';
+ style.textContent='.tab-panel tbody tr.line-warning-red>td{background:rgba(220,38,38,.19)!important}.tab-panel tbody tr.line-warning-orange>td{background:rgba(234,88,12,.17)!important}.tab-panel tbody tr.line-warning-yellow>td{background:rgba(234,179,8,.16)!important}.tab-panel tbody tr.line-warning-red>td:first-child{box-shadow:inset 4px 0 0 #dc2626}.tab-panel tbody tr.line-warning-orange>td:first-child{box-shadow:inset 4px 0 0 #ea580c}.tab-panel tbody tr.line-warning-yellow>td:first-child{box-shadow:inset 4px 0 0 #eab308}';
  document.head.appendChild(style);
  const app=document.getElementById('app');
- if(app&&window.MutationObserver){
-  const observer=new MutationObserver(()=>applyLowestLineWarnings());
-  observer.observe(app,{childList:true,subtree:true});
- }
+ if(app&&window.MutationObserver){const observer=new MutationObserver(()=>applyLowestLineWarnings());observer.observe(app,{childList:true,subtree:true});}
  applyLowestLineWarnings();
 }
 
