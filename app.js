@@ -685,3 +685,81 @@ $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=ex
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(user.email||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}await loadDay()}
 initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
+
+/* Shared Excel export and direct-print tools for every production tab */
+(function installTabExportPrint(){
+ const tabLabels={
+  input:'Nhap lieu',manpower:'Nhan luc',otstandard:'Tieu chuan OT',stages:'Cong doan',
+  recovery:'Bu san luong',issues:'Nhat ky su co',history:'Lich su',compare:'So sanh ngay',
+  manager:'Dieu hanh',risk:'Canh bao',targetactual:'Target vs Actual',reports:'Bao cao',admin:'Quan tri'
+ };
+ const style=document.createElement('style');
+ style.id='tabExportPrintStyles';
+ style.textContent=`
+  .tab-export-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding:10px 20px;background:#fff;border-bottom:1px solid #edf1f6}
+  .tab-export-actions button{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;font-size:12px}
+  .tab-export-actions .excel-action{background:#167447}
+  .tab-export-actions .print-action{background:#e8f1fb;color:#174b7b}
+  @media(max-width:650px){.tab-export-actions{padding:10px 12px}.tab-export-actions button{flex:1;justify-content:center}}
+  @media print{
+   @page{size:A4 landscape;margin:10mm}
+   body.pp-printing{background:#fff!important}
+   body.pp-printing #app .tab-panel{display:none!important;visibility:hidden!important}
+   body.pp-printing #app .tab-panel.is-active{display:block!important;visibility:visible!important;position:static!important;width:100%!important;max-width:none!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+   body.pp-printing .top,body.pp-printing #moduleTabs,body.pp-printing .tab-export-actions,
+   body.pp-printing button,body.pp-printing input,body.pp-printing select,body.pp-printing textarea,
+   body.pp-printing .status,body.pp-printing #saveToast{display:none!important}
+   body.pp-printing #app .tab-panel.is-active .tablewrap{overflow:visible!important;margin:8px 0!important;border:0!important}
+   body.pp-printing #app .tab-panel.is-active table{width:100%!important;min-width:0!important;font-size:8pt!important;border-collapse:collapse!important}
+   body.pp-printing #app .tab-panel.is-active th,body.pp-printing #app .tab-panel.is-active td{white-space:normal!important;padding:4px!important;border:1px solid #cbd5e1!important;color:#111!important}
+   body.pp-printing #app .tab-panel.is-active th{position:static!important;background:#eaf0f6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+   body.pp-printing #app .tab-panel.is-active .kpis{break-inside:avoid}
+   body.pp-printing #app .tab-panel.is-active tr{break-inside:avoid}
+  }`;
+ document.head.appendChild(style);
+ function safeSheetName(name,index){
+  return (name+' '+index).slice(0,31).replace(/[\\/?*\\[\\]:]/g,'-');
+ }
+ function tableForExport(source){
+  const clone=source.cloneNode(true);
+  clone.querySelectorAll('input,textarea').forEach(el=>{el.replaceWith(document.createTextNode(el.value??''))});
+  clone.querySelectorAll('select').forEach(el=>{el.replaceWith(document.createTextNode(el.selectedOptions?.[0]?.textContent||''))});
+  clone.querySelectorAll('button').forEach(el=>el.remove());
+  clone.querySelectorAll('[contenteditable="true"]').forEach(el=>el.replaceWith(document.createTextNode(el.textContent||'')));
+  return clone;
+ }
+ function exportActiveTab(panel){
+  if(typeof XLSX==='undefined'){alert('Không tải được thư viện Excel. Vui lòng tải lại trang và thử lại.');return}
+  const tables=[...panel.querySelectorAll('table')].filter(t=>t.querySelector('tr'));
+  const wb=XLSX.utils.book_new();
+  if(!tables.length){
+   const ws=XLSX.utils.aoa_to_sheet([[panel.querySelector('h2')?.innerText||tabLabels[panel.dataset.tab]||'Bao cao'],['Không có bảng dữ liệu tại thời điểm xuất.']]);
+   XLSX.utils.book_append_sheet(wb,ws,'Tong hop');
+  }else{
+   tables.forEach((table,index)=>{
+    const clone=tableForExport(table);
+    const ws=XLSX.utils.table_to_sheet(clone,{raw:true});
+    const range=XLSX.utils.decode_range(ws['!ref']||'A1:A1');
+    ws['!cols']=Array.from({length:range.e.c+1},(_,c)=>({wch:Math.min(34,Math.max(12,...Array.from({length:range.e.r+1},(_,r)=>String(ws[XLSX.utils.encode_cell({r,c})]?.v??'').length+2)))}));
+    XLSX.utils.book_append_sheet(wb,ws,safeSheetName(tabLabels[panel.dataset.tab]||'Du lieu',index+1));
+   });
+  }
+  const date=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'});
+  XLSX.writeFile(wb,'ILSUNG-Tech-'+(tabLabels[panel.dataset.tab]||'Bao-cao')+'-'+date+'.xlsx');
+ }
+ document.querySelectorAll('#app .tab-panel').forEach(panel=>{
+  if(panel.querySelector('.tab-export-actions'))return;
+  const actions=document.createElement('div');
+  actions.className='tab-export-actions';
+  actions.innerHTML='<button type="button" class="excel-action" data-export-tab>⇩ Tải Excel</button><button type="button" class="print-action" data-print-tab>▣ In trực tiếp</button>';
+  panel.insertBefore(actions,panel.firstChild);
+  actions.querySelector('[data-export-tab]').addEventListener('click',()=>exportActiveTab(panel));
+  actions.querySelector('[data-print-tab]').addEventListener('click',()=>{
+   document.body.classList.add('pp-printing');
+   const cleanup=()=>{document.body.classList.remove('pp-printing');window.removeEventListener('afterprint',cleanup)};
+   window.addEventListener('afterprint',cleanup);
+   window.print();
+   setTimeout(cleanup,1500);
+  });
+ });
+})();
