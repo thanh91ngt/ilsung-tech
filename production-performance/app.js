@@ -529,6 +529,7 @@ function exportIssueCsv(){if(!lastIssueRows.length){$('issueStatusMsg').textCont
 
 
 let manpowerData=new Map(),otData=new Map();
+let otEditMode=false,otSelectedLines=new Set();
 const resourceNum=(id,key)=>Number(document.querySelector('[data-resource="'+id+'"][data-key="'+key+'"]')?.value||0);
 function resourceInput(id,key,value,disabled=false){return '<input type="number" min="0" step="1" data-resource="'+id+'" data-key="'+key+'" value="'+Number(value||0)+'" '+(disabled?'disabled':'')+'>'}
 function resourceBalance(a,b){const v=Number(a||0)-Number(b||0);return '<span class="'+(v<0?'balance-negative':v>0?'balance-positive':'')+'">'+(v<0?'('+fmt(Math.abs(v))+')':v===0?'-':fmt(v))+'</span>'}
@@ -580,6 +581,7 @@ function deriveOTRegistrations(){
  const fields=['1','2','25','3','35'];
  for(const line of lines.filter(l=>l.dbid)){
   const d={...(otData.get(line.dbid)||{})};
+  if(d.manual_registration)continue;
   fields.forEach(k=>d['actual_'+k]=0);
   const key=otFieldForHours(line.ot_hours);
   if(key)d['actual_'+key]=manpowerActualTotal(line.dbid);
@@ -590,7 +592,7 @@ async function persistDerivedOTRegistrations(){
  if(isViewerUser)return;
  for(const line of lines.filter(l=>l.dbid)){
   const d=otData.get(line.dbid)||{};
-  const values={actual_1:Number(d.actual_1||0),actual_2:Number(d.actual_2||0),actual_25:Number(d.actual_25||0),actual_3:Number(d.actual_3||0),actual_35:Number(d.actual_35||0),updated_at:new Date().toISOString()};
+  const values={actual_1:Number(d.actual_1||0),actual_2:Number(d.actual_2||0),actual_25:Number(d.actual_25||0),actual_3:Number(d.actual_3||0),actual_35:Number(d.actual_35||0),manual_registration:Boolean(d.manual_registration),updated_at:new Date().toISOString()};
   const {data,error}=await sb.from('perf_ot_daily').update(values).eq('line_id',line.dbid).select('line_id');
   if(error)throw error;
   if(!data?.length){const {error:insertError}=await sb.from('perf_ot_daily').insert({line_id:line.dbid,...values});if(insertError)throw insertError;}
@@ -629,11 +631,16 @@ function renderResourcePanels(){
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
- const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td>'+(otEditMode?'<input type="checkbox" class="ot-line-select" data-line="'+l.dbid+'" '+(otSelectedLines.has(l.dbid)?'checked':'')+'> ':'')+'<b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
  $('otRows').innerHTML=oRows||'<tr><td colspan="17">Chưa có Line trong ngày/ca này.</td></tr>';
  $('otRows').querySelectorAll('input[data-resource][data-key^="standard_"]').forEach(el=>el.addEventListener('input',()=>{const d={...(otData.get(el.dataset.resource)||{})};d[el.dataset.key]=Number(el.value||0);otData.set(el.dataset.resource,d);renderOTHoursSummary()}));
+ $('otRows').querySelectorAll('.ot-line-select').forEach(el=>el.addEventListener('change',()=>{if(el.checked)otSelectedLines.add(el.dataset.line);else otSelectedLines.delete(el.dataset.line);updateOTBulkEditor()}));
  renderOTHoursSummary();
 }
+function updateOTBulkEditor(){const n=otSelectedLines.size;$('otBulkSelected').textContent=n+' Line đã chọn';$('otBulkApply').disabled=!n;}
+function toggleOTEditMode(){if(isViewerUser)return;otEditMode=!otEditMode;otSelectedLines.clear();$('otEditToggle').textContent=otEditMode?'Hủy sửa':'Sửa đăng ký';$('otBulkEditor').classList.toggle('hidden',!otEditMode);renderResourcePanels();updateOTBulkEditor();}
+function applyOTBulkValue(){const key=$('otBulkHour').value,count=Number($('otBulkCount').value);if(!Number.isInteger(count)||count<0){$('otStatus').textContent='Số lượng phải là số nguyên không âm.';return;}if(!otSelectedLines.size){$('otStatus').textContent='Hãy tích chọn ít nhất một Line.';return;}for(const id of otSelectedLines){const d={...(otData.get(id)||{}),manual_registration:true};['1','2','25','3','35'].forEach(k=>d['actual_'+k]=Number(d['actual_'+k]||0));d['actual_'+key]=count;otData.set(id,d);}renderResourcePanels();$('otStatus').textContent='Đã áp dụng số lượng cho '+otSelectedLines.size+' Line. Nhấn Lưu thay đổi để ghi dữ liệu.';}
+async function saveOTBulkChanges(){try{if(!otSelectedLines.size)throw Error('Chưa chọn Line cần lưu.');for(const id of otSelectedLines){const d=otData.get(id)||{};const payload={actual_1:Number(d.actual_1||0),actual_2:Number(d.actual_2||0),actual_25:Number(d.actual_25||0),actual_3:Number(d.actual_3||0),actual_35:Number(d.actual_35||0),manual_registration:true,updated_at:new Date().toISOString()};const {error}=await sb.from('perf_ot_daily').upsert({line_id:id,...payload},{onConflict:'line_id'});if(error)throw error;otData.set(id,{...d,...payload});}showSaveToast('Đã lưu hoàn thành số lượng OT đã chỉnh sửa.');$('otStatus').textContent='Đã lưu thay đổi cho '+otSelectedLines.size+' Line.';otEditMode=false;otSelectedLines.clear();$('otBulkEditor').classList.add('hidden');$('otEditToggle').textContent='Sửa đăng ký';renderResourcePanels();}catch(e){$('otStatus').textContent='Lỗi lưu OT: '+e.message;showSaveToast('Không thể lưu thay đổi OT: '+e.message,true)}}
 async function saveResourceTable(table,store,keys,statusId){
  try{
   if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
@@ -672,7 +679,7 @@ async function clearProductionInputs(){
   await loadDay();
  }catch(e){msg('Lỗi xóa dữ liệu: '+e.message);showSaveToast('Không thể xóa: '+e.message,true)}
 }
-$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');$('modelManpowerStandardReload').onclick=loadModelManpowerStandardAdmin;$('modelManpowerStandardDate').onchange=loadModelManpowerStandardAdmin;$('modelManpowerStandardAdd').onclick=()=>appendModelManpowerStandardRow();$('modelManpowerStandardSave').onclick=saveModelManpowerStandards;
+$('otEditToggle').onclick=toggleOTEditMode;$('otBulkApply').onclick=applyOTBulkValue;$('otBulkSave').onclick=saveOTBulkChanges;$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');$('modelManpowerStandardReload').onclick=loadModelManpowerStandardAdmin;$('modelManpowerStandardDate').onchange=loadModelManpowerStandardAdmin;$('modelManpowerStandardAdd').onclick=()=>appendModelManpowerStandardRow();$('modelManpowerStandardSave').onclick=saveModelManpowerStandards;
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
 $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{let {error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});$('loginMsg').textContent=error?error.message:'Đăng nhập thành công';if(!error)boot()};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
