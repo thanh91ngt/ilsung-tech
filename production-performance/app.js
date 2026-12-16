@@ -484,14 +484,45 @@ async function loadResourcePanels(){
  if(m.error)throw m.error;if(o.error)throw o.error;
  manpowerData=new Map((m.data||[]).map(x=>[x.line_id,x]));otData=new Map((o.data||[]).map(x=>[x.line_id,x]));
  renderResourcePanels();
+ if(!isViewerUser)await persistDerivedOTRegistrations();
+}
+function otFieldForHours(hours){
+ const n=Number(hours||0);
+ const map=[{h:1,k:'1'},{h:2,k:'2'},{h:2.5,k:'25'},{h:3,k:'3'},{h:3.5,k:'35'}];
+ return map.find(x=>Math.abs(x.h-n)<0.001)?.k||null;
+}
+function manpowerActualTotal(lineId){
+ const d=manpowerData.get(lineId)||{};
+ return ['employee','leader','support'].reduce((sum,k)=>sum+Number(d['actual_'+k]||0),0);
+}
+function deriveOTRegistrations(){
+ const fields=['1','2','25','3','35'];
+ for(const line of lines.filter(l=>l.dbid)){
+  const d={...(otData.get(line.dbid)||{})};
+  fields.forEach(k=>d['actual_'+k]=0);
+  const key=otFieldForHours(line.ot_hours);
+  if(key)d['actual_'+key]=manpowerActualTotal(line.dbid);
+  otData.set(line.dbid,d);
+ }
+}
+async function persistDerivedOTRegistrations(){
+ if(isViewerUser)return;
+ for(const line of lines.filter(l=>l.dbid)){
+  const d=otData.get(line.dbid)||{};
+  const values={actual_1:Number(d.actual_1||0),actual_2:Number(d.actual_2||0),actual_25:Number(d.actual_25||0),actual_3:Number(d.actual_3||0),actual_35:Number(d.actual_35||0),updated_at:new Date().toISOString()};
+  const {data,error}=await sb.from('perf_ot_daily').update(values).eq('line_id',line.dbid).select('line_id');
+  if(error)throw error;
+  if(!data?.length){const {error:insertError}=await sb.from('perf_ot_daily').insert({line_id:line.dbid,...values});if(insertError)throw insertError;}
+ }
 }
 function renderResourcePanels(){
+ deriveOTRegistrations();
  const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
  const mRows=lines.filter(l=>l.dbid).map(l=>{const d=manpowerData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+esc(l.model||'-')+'</td>'+fields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td>').join('')+fields.map(k=>'<td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
  $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
- const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],isViewerUser)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
+ const oRows=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td>'+otFields.map(k=>'<td>'+resourceInput(l.dbid,'standard_'+k,d['standard_'+k],!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_'+k,d['actual_'+k],true)+'</td><td>'+resourceBalance(d['standard_'+k],d['actual_'+k])+'</td>').join('')+'<td><input class="resource-note" type="text" maxlength="500" data-resource="'+l.dbid+'" data-key="note" value="'+esc(d.note||'')+'" '+(isViewerUser?'disabled':'')+'></td></tr>'}).join('');
  $('otRows').innerHTML=oRows||'<tr><td colspan="17">Chưa có Line trong ngày/ca này.</td></tr>';
  $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{};return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',d.standard_hours,!isAdminUser||isViewerUser)+'</td><td>'+resourceInput(l.dbid,'actual_hours',d.actual_hours,isViewerUser)+'</td><td>'+resourceBalance(d.standard_hours,d.actual_hours)+'</td></tr>'}).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
  const sumStd=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.standard_hours||0),0),sumAct=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.actual_hours||0),0);
@@ -502,7 +533,17 @@ async function saveResourceTable(table,store,keys,statusId){
   if(!currentDay)throw Error('Vui lòng mở ngày/ca trước.');
   const grouped=new Map();document.querySelectorAll((statusId==='manpowerStatus'?'[data-tab="manpower"]':'[data-tab="otstandard"]')+' [data-resource][data-key]').forEach(el=>{if(!grouped.has(el.dataset.resource))grouped.set(el.dataset.resource,{});grouped.get(el.dataset.resource)[el.dataset.key]=el.dataset.key==='note'?el.value:Number(el.value||0)});
   for(const [lineId,values] of grouped){const payload={line_id:lineId,...values,updated_at:new Date().toISOString()};const {error}=await sb.from(table).upsert(payload,{onConflict:'line_id'});if(error)throw error;store.set(lineId,{...(store.get(lineId)||{}),...values})}
-  statusId==='manpowerStatus'?$('manpowerStatus').textContent='Đã lưu dữ liệu nhân lực.':$('otStatus').textContent='Đã lưu dữ liệu OT.';
+  if(statusId==='manpowerStatus'){
+   deriveOTRegistrations();
+   for(const line of lines.filter(l=>l.dbid)){
+    const d=otData.get(line.dbid)||{};
+    const payload={actual_1:d.actual_1||0,actual_2:d.actual_2||0,actual_25:d.actual_25||0,actual_3:d.actual_3||0,actual_35:d.actual_35||0,updated_at:new Date().toISOString()};
+    const {data,error}=await sb.from('perf_ot_daily').update(payload).eq('line_id',line.dbid).select('line_id');
+    if(error)throw error;
+    if(!data?.length){const {error:insertError}=await sb.from('perf_ot_daily').insert({line_id:line.dbid,...payload});if(insertError)throw insertError;}
+   }
+   $('manpowerStatus').textContent='Đã lưu nhân lực và tự động cập nhật số đăng ký OT theo giờ OT.';
+  }else $('otStatus').textContent='Đã lưu dữ liệu tiêu chuẩn OT.';
   renderResourcePanels();
  }catch(e){$(statusId).textContent='Lỗi lưu: '+e.message}
 }
