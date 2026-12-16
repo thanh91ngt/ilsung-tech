@@ -700,6 +700,7 @@ initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});bo
   .tab-export-actions button{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;font-size:12px}
   .tab-export-actions .excel-action{background:#167447}
   .tab-export-actions .print-action{background:#e8f1fb;color:#174b7b}
+  .pp-print-value{display:none}
   @media(max-width:650px){.tab-export-actions{padding:10px 12px}.tab-export-actions button{flex:1;justify-content:center}}
   @media print{
    @page{size:A4 landscape;margin:10mm}
@@ -713,6 +714,8 @@ initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});bo
    body.pp-printing #app .tab-panel.is-active table{width:100%!important;min-width:0!important;font-size:8pt!important;border-collapse:collapse!important}
    body.pp-printing #app .tab-panel.is-active th,body.pp-printing #app .tab-panel.is-active td{white-space:normal!important;padding:4px!important;border:1px solid #cbd5e1!important;color:#111!important}
    body.pp-printing #app .tab-panel.is-active th{position:static!important;background:#eaf0f6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+   body.pp-printing #app .tab-panel.is-active .pp-print-value{display:inline!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;color:#111!important;font:inherit!important}
+   body.pp-printing #app .tab-panel.is-active .pp-print-multiline{display:block!important;min-height:1em}
    body.pp-printing #app .tab-panel.is-active .kpis{break-inside:avoid}
    body.pp-printing #app .tab-panel.is-active tr{break-inside:avoid}
   }`;
@@ -755,11 +758,33 @@ initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});bo
   panel.insertBefore(actions,panel.firstChild);
   actions.querySelector('[data-export-tab]').addEventListener('click',()=>exportActiveTab(panel));
   actions.querySelector('[data-print-tab]').addEventListener('click',()=>{
+   const activePanel=panel;
+   activePanel.querySelectorAll('.pp-print-value').forEach(node=>node.remove());
+   const controls=[...activePanel.querySelectorAll('input:not([type="hidden"]),textarea,select')];
+   controls.forEach(control=>{
+    const value=document.createElement('span');
+    value.className='pp-print-value';
+    if(control instanceof HTMLInputElement && ['checkbox','radio'].includes(control.type)){
+     value.textContent=control.checked?'☑':'☐';
+    }else if(control instanceof HTMLSelectElement){
+     value.textContent=control.selectedOptions?.[0]?.textContent?.trim()||'';
+    }else{
+     value.textContent=control.value??'';
+    }
+    if(control instanceof HTMLTextAreaElement)value.classList.add('pp-print-multiline');
+    control.insertAdjacentElement('afterend',value);
+   });
    document.body.classList.add('pp-printing');
-   const cleanup=()=>{document.body.classList.remove('pp-printing');window.removeEventListener('afterprint',cleanup)};
+   let cleaned=false;
+   const cleanup=()=>{
+    if(cleaned)return;
+    cleaned=true;
+    activePanel.querySelectorAll('.pp-print-value').forEach(node=>node.remove());
+    document.body.classList.remove('pp-printing');
+    window.removeEventListener('afterprint',cleanup);
+   };
    window.addEventListener('afterprint',cleanup);
    window.print();
-   setTimeout(cleanup,1500);
   });
  });
 })();
