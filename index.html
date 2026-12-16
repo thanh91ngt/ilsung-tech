@@ -333,17 +333,33 @@
 
 
 /* Admin area: collapsible task groups */
-#app #accessPanel .admin-accordion{margin:12px 16px;border:1px solid #dbe4ee;border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(20,45,75,.04)}
-#app #accessPanel .admin-accordion>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:15px 18px;font-size:14px;font-weight:750;color:#24435f;background:#f5f8fc;user-select:none}
+#app #accessPanel .admin-accordion{
+ margin:12px 16px;border:1px solid #dbe4ee;border-radius:12px;
+ background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(20,45,75,.04)
+}
+#app #accessPanel .admin-accordion>summary{
+ display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;
+ padding:15px 18px;font-size:14px;font-weight:750;color:#24435f;
+ background:#f5f8fc;user-select:none
+}
 #app #accessPanel .admin-accordion>summary::-webkit-details-marker{display:none}
-#app #accessPanel .admin-accordion>summary:before{content:"＋";display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#e3edf8;color:#28577f;font-size:16px;flex:none}
-#app #accessPanel .admin-accordion[open]>summary{background:#eaf2fa;border-bottom:1px solid #dbe4ee;color:#173d61}
+#app #accessPanel .admin-accordion>summary:before{
+ content:"＋";display:inline-grid;place-items:center;width:24px;height:24px;
+ border-radius:7px;background:#e3edf8;color:#28577f;font-size:16px;flex:none
+}
+#app #accessPanel .admin-accordion[open]>summary{
+ background:#eaf2fa;border-bottom:1px solid #dbe4ee;color:#173d61
+}
 #app #accessPanel .admin-accordion[open]>summary:before{content:"−"}
 #app #accessPanel .admin-accordion-body{padding:14px 16px 16px}
 #app #accessPanel .admin-accordion-body>.toolbar{margin-top:8px}
 #app #accessPanel .admin-accordion-body>.tablewrap{margin:10px 0!important}
 #app #accessPanel .admin-accordion-body>.divider{display:none}
-@media(max-width:650px){#app #accessPanel .admin-accordion{margin:9px 8px}#app #accessPanel .admin-accordion>summary{padding:13px 12px;font-size:13px}#app #accessPanel .admin-accordion-body{padding:10px}}
+@media(max-width:650px){
+ #app #accessPanel .admin-accordion{margin:9px 8px}
+ #app #accessPanel .admin-accordion>summary{padding:13px 12px;font-size:13px}
+ #app #accessPanel .admin-accordion-body{padding:10px}
+}
 
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
