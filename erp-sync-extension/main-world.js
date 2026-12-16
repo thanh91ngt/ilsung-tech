@@ -52,7 +52,7 @@
   };
 
   async function refreshFromLastRequest() {
-    if (busy || !latestApiUrl || document.visibilityState === "hidden") return;
+    if (busy || !latestApiUrl) return;
     busy = true;
     try {
       const url = new URL(latestApiUrl);
