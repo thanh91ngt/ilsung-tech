@@ -517,11 +517,19 @@ async function persistDerivedOTRegistrations(){
  }
 }
 function renderOTHoursSummary(){
- const weights={'standard_1':1,'standard_2':2,'standard_25':2.5,'standard_3':3,'standard_35':3.5};
- const totals=new Map();
- lines.filter(l=>l.dbid).forEach(l=>{const d=otData.get(l.dbid)||{};const total=Object.entries(weights).reduce((sum,[key,hours])=>sum+Number(d[key]||0)*hours,0);totals.set(l.dbid,total)});
- $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{const d=otData.get(l.dbid)||{},std=totals.get(l.dbid)||0;return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',std,true)+'</td><td>'+resourceInput(l.dbid,'actual_hours',d.actual_hours,isViewerUser)+'</td><td>'+resourceBalance(std,d.actual_hours)+'</td></tr>'}).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
- const sumStd=[...totals.values()].reduce((a,v)=>a+v,0),sumAct=lines.reduce((a,l)=>a+Number(otData.get(l.dbid)?.actual_hours||0),0);
+ const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
+ const totals=new Map(),actualTotals=new Map();
+ lines.filter(l=>l.dbid).forEach(l=>{
+  const d=otData.get(l.dbid)||{};
+  const standard=Object.entries(weights).reduce((sum,[key,hours])=>sum+Number(d['standard_'+key]||0)*hours,0);
+  const actual=Object.entries(weights).reduce((sum,[key,hours])=>sum+Number(d['actual_'+key]||0)*hours,0);
+  totals.set(l.dbid,standard);actualTotals.set(l.dbid,actual);
+ });
+ $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{
+  const std=totals.get(l.dbid)||0,act=actualTotals.get(l.dbid)||0;
+  return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',std,true)+'</td><td>'+resourceInput(l.dbid,'actual_hours',act,true)+'</td><td>'+resourceBalance(std,act)+'</td></tr>';
+ }).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
+ const sumStd=[...totals.values()].reduce((a,v)=>a+v,0),sumAct=[...actualTotals.values()].reduce((a,v)=>a+v,0);
  $('otKpis').innerHTML='<div class="kpi">Tổng tiêu chuẩn OT<b>'+fmt(sumStd)+' giờ</b></div><div class="kpi">Tổng thực tế OT<b>'+fmt(sumAct)+' giờ</b></div><div class="kpi">Balance OT<b class="'+(sumStd-sumAct<0?'negative':'positive')+'">'+fmt(sumStd-sumAct)+' giờ</b></div>';
 }
 function renderResourcePanels(){
