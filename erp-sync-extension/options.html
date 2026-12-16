@@ -4,5 +4,5 @@ body{font:14px system-ui;background:#f3f6fb;color:#172033;margin:0;padding:24px}
 <label>Supabase Anon / Publishable Key</label><input id="anonKey" spellcheck="false">
 <label>ERP Sync Token</label><input id="syncToken" type="password" autocomplete="new-password" placeholder="Dán cùng giá trị ERP_SYNC_TOKEN đã lưu trong Supabase Secrets">
 <p class="hint">Token phải trùng khớp với secret <code>ERP_SYNC_TOKEN</code> trong Supabase → Edge Functions → Secrets. Không dùng service_role key tại đây. Token chỉ lưu trong Chrome Storage của hồ sơ trình duyệt này.</p>
-<button id="generate" type="button">Tạo token ngẫu nhiên</button> <button id="save" type="button">Lưu cấu hình</button><p id="status" class="hint"></p>
+<button id="generate" type="button">Tạo token ngẫu nhiên</button> <button id="copy" type="button">Sao chép token</button> <button id="save" type="button">Lưu cấu hình</button><p id="status" class="hint"></p>
 <hr><p class="hint"><b>Cách sử dụng:</b> Lưu cấu hình, mở trang Actual Production Input trên ERP, đăng nhập như bình thường và giữ tab mở. Tiện ích sẽ nhận dữ liệu khi ERP tải trang và làm mới dữ liệu khoảng mỗi 60 giây. Máy tính/Chrome phải hoạt động và phiên đăng nhập còn hiệu lực.</p></main><script src="options.js"></script></body></html>
