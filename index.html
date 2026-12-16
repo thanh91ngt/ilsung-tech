@@ -294,6 +294,43 @@
  #app .tablewrap>table th,#app .tablewrap>table td{font-size:9px!important}
 }
 
+
+/* FINAL responsive table override: apply to all tables, including admin tables */
+#app table{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ table-layout:fixed!important;border-collapse:collapse;
+}
+#app .tablewrap{
+ display:block!important;width:auto!important;min-width:0!important;
+ max-width:100%!important;overflow-x:hidden!important;box-sizing:border-box!important;
+}
+#app .tablewrap table{width:100%!important;min-width:0!important;max-width:100%!important}
+#app table th,#app table td{
+ min-width:0!important;max-width:none!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ word-break:break-word!important;hyphens:auto;
+ padding:5px 3px!important;font-size:clamp(8px,.66vw,10px)!important;
+ line-height:1.2!important;box-sizing:border-box!important;
+}
+#app table td input,#app table td select,#app table td textarea{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ box-sizing:border-box!important;padding:4px 2px!important;font-size:9px!important;
+}
+#app table td button{
+ max-width:100%!important;white-space:normal!important;
+ padding:4px 4px!important;font-size:9px!important;line-height:1.15!important;
+}
+@media(max-width:1100px){
+ #app table th,#app table td{padding:3px 2px!important;font-size:8px!important}
+ #app table td input,#app table td select{font-size:8px!important;padding:3px 1px!important}
+}
+@media(max-width:650px){
+ #app .tablewrap{overflow-x:hidden!important}
+ #app table th,#app table td{font-size:7px!important;padding:2px 1px!important}
+ #app table td input,#app table td select{font-size:7px!important;padding:2px 1px!important}
+ #app table td button{font-size:7px!important;padding:2px 1px!important}
+}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
