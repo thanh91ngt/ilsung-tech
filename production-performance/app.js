@@ -179,24 +179,46 @@ async function changeOwnPassword(){
  }catch(e){$('changePasswordStatus').textContent='Lỗi: '+e.message}
 }
 async function createAccountInvite(){
+ const status=document.getElementById('createAccountStatus');
+ const button=document.getElementById('createAccountInvite');
+ const field=id=>{
+  const el=document.getElementById(id);
+  if(!el)throw new Error('Thiếu trường giao diện: '+id+'. Hãy tải lại trang.');
+  return el;
+ };
  try{
   if(!isAdminUser)throw Error('Chỉ Admin mới được tạo tài khoản.');
-  const username=$('newAccountUsername').value.trim().toLowerCase();
-  const role=$('newAccountRole').value;
-  const password=$('newAccountPassword').value;
-  const lineNames=[...$('newAccountLines').selectedOptions].map(o=>o.value);
+  const username=String(field('newAccountUsername').value||'').trim().toLowerCase();
+  const role=String(field('newAccountRole').value||'');
+  const password=String(field('newAccountPassword').value||'');
+  const lineSelect=field('newAccountLines');
+  const lineNames=Array.from(lineSelect.selectedOptions||[]).map(o=>o.value).filter(Boolean);
   if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))throw Error('Tên đăng nhập gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch ngang hoặc gạch dưới.');
   if(!['admin','user','viewer'].includes(role))throw Error('Vai trò không hợp lệ.');
   if(password.length<8)throw Error('Mật khẩu phải có ít nhất 8 ký tự.');
   if(role==='viewer'&&lineNames.length)throw Error('Viewer xem toàn bộ Line, không cần gán Line.');
-  $('createAccountInvite').disabled=true;
+  if(!button||!status)throw Error('Thiếu vùng trạng thái hoặc nút tạo tài khoản trên giao diện.');
+  button.disabled=true;
+  status.textContent='Đang gửi yêu cầu tạo tài khoản...';
   const {data,error}=await sb.functions.invoke('admin-create-user',{body:{username,password,role,line_names:lineNames}});
-  if(error)throw error;if(data?.error)throw Error(data.error);
-  $('createAccountStatus').textContent='Đã tạo tài khoản '+username+' và duyệt ngay. Hãy cung cấp mật khẩu ban đầu cho nhân viên qua kênh riêng.';
-  $('newAccountUsername').value='';$('newAccountPassword').value='';
+  if(error){
+   let detail=error.message||String(error);
+   try{if(error.context&&typeof error.context.json==='function'){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
+   throw Error(detail);
+  }
+  if(data?.error)throw Error(data.error);
+  if(!data?.ok)throw Error('Máy chủ chưa xác nhận tạo tài khoản. Phản hồi: '+JSON.stringify(data||{}));
+  status.textContent='Đã tạo tài khoản '+username+' và duyệt ngay. Hãy cung cấp mật khẩu ban đầu cho nhân viên qua kênh riêng.';
+  field('newAccountUsername').value='';
+  field('newAccountPassword').value='';
   await loadAccountAdmin();
- }catch(e){$('createAccountStatus').textContent='Không tạo được tài khoản: '+e.message}
- finally{$('createAccountInvite').disabled=false}
+ }catch(e){
+  const detail=e?.message||String(e);
+  if(status)status.textContent='Không tạo được tài khoản: '+detail;
+  console.error('createAccountInvite failed:',e?.stack||e);
+ }finally{
+  if(button)button.disabled=false;
+ }
 }
 async function loadUsage(){
  try{
