@@ -412,7 +412,7 @@ async function loadAuditLogs(){
   if(to)q=q.lt('changed_at',new Date(new Date(to+'T00:00:00').getTime()+86400000).toISOString());
   if(table!=='all')q=q.eq('table_name',table);
   const {data,error}=await q;if(error)throw error;
-  const labels={perf_lines:'Cấu hình Line',perf_checkpoints:'Máy ép / Scan',perf_stage_actuals:'Công đoạn',perf_issues:'Sự cố',perf_model_manpower_standards:'Tiêu chuẩn nhân lực Model'};
+  const labels={perf_lines:'Cấu hình Line',perf_checkpoints:'Máy ép / Scan',perf_stage_actuals:'Công đoạn',perf_issues:'Sự cố',perf_manpower:'Nhân lực',perf_ot_daily:'Đăng ký OT',perf_model_manpower_standards:'Tiêu chuẩn nhân lực Model'};
   const ops={INSERT:'Thêm mới',UPDATE:'Cập nhật',DELETE:'Xóa'};
   $('auditRows').innerHTML=(data||[]).map(x=>{
    const before=x.old_data?JSON.stringify(x.old_data,null,2):'Không có (bản ghi mới)';
@@ -442,7 +442,7 @@ async function saveAccountAdmin(row){
   await loadAccessPanel();
  }catch(e){$('accountStatus').textContent='Không cập nhật được: '+e.message}
 }
-async function grantLineAccess(){try{const userId=$('accessUser').value,lineName=$('accessLine').value;if(!userId||!lineName)throw new Error('Chọn tài khoản và Line trước khi gán.');const {error}=await sb.from('perf_user_line_access').upsert({user_id:userId,line_name:lineName},{onConflict:'user_id,line_name'});if(error)throw error;await loadAccessRows();$('accessStatus').textContent='Đã cấp quyền '+lineName+' cho tài khoản được chọn.'}catch(e){$('accessStatus').textContent='Lỗi cấp quyền: '+e.message}}
+async function grantLineAccess(){try{const userId=$('accessUser').value,lineName=$('accessLine').value;if(!userId||!lineName)throw new Error('Chọn tài khoản và Line trước khi gán.');const row={user_id:userId,line_name:lineName};const first=await sb.from('perf_user_line_access').upsert(row,{onConflict:'user_id,line_name'});if(first.error)throw first.error;const second=await sb.from('user_line_access').upsert(row,{onConflict:'user_id,line_name'});if(second.error){await sb.from('perf_user_line_access').delete().eq('user_id',userId).eq('line_name',lineName);throw second.error}await loadAccessRows();$('accessStatus').textContent='Đã cấp quyền '+lineName+' và đồng bộ hai nguồn phân quyền.'}catch(e){$('accessStatus').textContent='Lỗi cấp quyền: '+e.message}}
 let lastReportRows=[],lastReportMeta=null;
 let lastTaRows=[],lastTaMeta=null;
 let lastRiskRows=[];
