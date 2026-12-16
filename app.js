@@ -143,8 +143,9 @@ function analyzeLineWarnings(){
    const rate=goal>0?latest.actual/goal*100:null;
    if(rate!==null&&rate<80)add(line,3,'Hiệu suất Scan rất thấp: '+fmt(rate)+'% Target');
    else if(rate!==null&&rate<90)add(line,2,'Hiệu suất Scan thấp: '+fmt(rate)+'% Target');
-   else if(rate!==null&&rate<100)add(line,1,'Scan chưa đạt Target: '+fmt(rate)+'%');
-  }else add(line,1,'Chưa có dữ liệu Scan');
+   else if(rate!==null&&rate<95)add(line,1,'Hiệu suất Scan dưới ngưỡng theo dõi: '+fmt(rate)+'% Target');
+  }
+  // Không cảnh báo OT chỉ dựa trên số giờ đăng ký; cần có cả tiêu chuẩn và thực tế để so sánh.
   const ot=otData.get(line.dbid)||{};
   const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
   const actualOT=Object.entries(weights).reduce((sum,[k,h])=>sum+Number(ot['actual_'+k]||0)*h,0);
@@ -153,21 +154,23 @@ function analyzeLineWarnings(){
    const over=actualOT-standardOT,ratio=actualOT/standardOT;
    if(over>=4&&ratio>=1.5)add(line,3,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ ('+fmt(ratio*100)+'%)');
    else if(over>=2&&ratio>=1.2)add(line,2,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ');
-   else if(over>0)add(line,1,'OT cao hơn tiêu chuẩn '+fmt(over)+' người-giờ');
-  }else if(Number(line.ot_hours||0)>=3)add(line,1,'Thời lượng OT đăng ký '+fmt(line.ot_hours)+' giờ');
+   else if(over>0&&ratio>=1.1)add(line,1,'OT cao hơn tiêu chuẩn '+fmt(over)+' người-giờ');
+  }
   const manpower=manpowerData.get(line.dbid)||{};
   const standard=Number(manpower.standard_employee||0),actual=Number(manpower.actual_employee||0);
-  if(standard>0&&actual<standard){
+  if(standard>0&&actual>0&&actual<standard){
    const shortage=standard-actual,rate=actual/standard*100;
-   add(line,rate<80?3:rate<90?2:1,'Thiếu nhân lực '+fmt(shortage)+' người so với tiêu chuẩn');
+   if(rate<80)add(line,3,'Thiếu nhân lực '+fmt(shortage)+' người ('+fmt(rate)+'% tiêu chuẩn)');
+   else if(rate<90)add(line,2,'Thiếu nhân lực '+fmt(shortage)+' người ('+fmt(rate)+'% tiêu chuẩn)');
+   else add(line,1,'Thiếu nhân lực '+fmt(shortage)+' người');
   }
   const stages=analyzeStages(line);
   if(stages.maxGap>0&&stages.pairs.length){
    const pair=stages.pairs.find(p=>p.downstream===stages.candidate);
    const ratio=pair&&pair.input>0?pair.gap/pair.input:0;
    if(ratio>=.3)add(line,3,'Chênh lệch công đoạn lớn tại '+stages.candidate+': '+fmt(stages.maxGap));
-   else if(ratio>=.15)add(line,2,'Có tích tụ trước '+stages.candidate+': '+fmt(stages.maxGap));
-   else if(stages.maxGap>0)add(line,1,'Chênh lệch công đoạn: '+fmt(stages.maxGap));
+   else if(ratio>=.2)add(line,2,'Có tích tụ trước '+stages.candidate+': '+fmt(stages.maxGap));
+   else if(ratio>=.1)add(line,1,'Chênh lệch công đoạn cần theo dõi: '+fmt(stages.maxGap));
   }
   const issues=(lastIssueRows||[]).filter(x=>x.line_name===line.line_name&&x.status!=='resolved');
   if(issues.length)add(line,issues.some(x=>String(x.severity||'').toLowerCase().match(/high|critical|cao|nghiêm trọng/))?3:2,'Có '+issues.length+' sự cố chưa xử lý');
@@ -194,7 +197,7 @@ function applyLowestLineWarnings(){
 function installLowestLineWarnings(){
  if(document.getElementById('lowestLineWarningStyles'))return;
  const style=document.createElement('style');style.id='lowestLineWarningStyles';
- style.textContent='.tab-panel tbody tr.line-warning-red>td{background:rgba(220,38,38,.19)!important}.tab-panel tbody tr.line-warning-orange>td{background:rgba(234,88,12,.17)!important}.tab-panel tbody tr.line-warning-yellow>td{background:rgba(234,179,8,.16)!important}.tab-panel tbody tr.line-warning-red>td:first-child{box-shadow:inset 4px 0 0 #dc2626}.tab-panel tbody tr.line-warning-orange>td:first-child{box-shadow:inset 4px 0 0 #ea580c}.tab-panel tbody tr.line-warning-yellow>td:first-child{box-shadow:inset 4px 0 0 #eab308}';
+ style.textContent='.tab-panel tbody tr.line-warning-red>td{background:rgba(220,38,38,.22)!important}.tab-panel tbody tr.line-warning-orange>td{background:rgba(234,88,12,.19)!important}.tab-panel tbody tr.line-warning-yellow>td{background:rgba(234,179,8,.16)!important}.tab-panel tbody tr.line-warning-red>td:first-child{box-shadow:inset 4px 0 0 #dc2626}.tab-panel tbody tr.line-warning-orange>td:first-child{box-shadow:inset 4px 0 0 #ea580c}.tab-panel tbody tr.line-warning-yellow>td:first-child{box-shadow:inset 4px 0 0 #eab308}';
  document.head.appendChild(style);
  const app=document.getElementById('app');
  if(app&&window.MutationObserver){const observer=new MutationObserver(()=>applyLowestLineWarnings());observer.observe(app,{childList:true,subtree:true});}
