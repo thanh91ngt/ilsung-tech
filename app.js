@@ -723,13 +723,25 @@ const tabEditButtons={input:'editInputData',manpower:'editManpowerData',otstanda
 function tabLockKey(tab){return 'pp-lock:'+String(currentAuthUserId||'guest')+':'+String(currentDay?.id||'no-day')+':'+tab}
 function isTabLocked(tab){try{return localStorage.getItem(tabLockKey(tab))==='1'}catch{return false}}
 function setTabLocked(tab,locked){
+ locked=!!locked;
  try{if(locked)localStorage.setItem(tabLockKey(tab),'1');else localStorage.removeItem(tabLockKey(tab))}catch{}
  const selector=tabLockSelectors[tab];
  if(selector)document.querySelectorAll(selector).forEach(el=>{
   if(el.dataset.ppOriginalDisabled===undefined)el.dataset.ppOriginalDisabled=el.disabled?'1':'0';
-  el.disabled=!!locked||el.dataset.ppOriginalDisabled==='1';
+  if(el.dataset.ppOriginalReadOnly===undefined)el.dataset.ppOriginalReadOnly=('readOnly' in el&&el.readOnly)?'1':'0';
+  if(locked){
+   el.disabled=true;
+   if('readOnly' in el)el.readOnly=true;
+   el.setAttribute('aria-disabled','true');
+   el.setAttribute('tabindex','-1');
+  }else{
+   el.disabled=el.dataset.ppOriginalDisabled==='1';
+   if('readOnly' in el)el.readOnly=el.dataset.ppOriginalReadOnly==='1';
+   el.removeAttribute('aria-disabled');
+   el.removeAttribute('tabindex');
+  }
  });
- const save=$(tabSaveButtons[tab]);if(save)save.disabled=!!locked||isViewerUser;
+ const save=$(tabSaveButtons[tab]);if(save){save.disabled=locked||isViewerUser;save.setAttribute('aria-disabled',String(locked||isViewerUser))}
  const edit=$(tabEditButtons[tab]);if(edit){edit.classList.toggle('hidden',!locked);edit.disabled=isViewerUser}
 }
 function applyAllTabLocks(){Object.keys(tabLockSelectors).forEach(tab=>setTabLocked(tab,isTabLocked(tab)));applyAdminModelStandardLock();installTabLockObserver()}
