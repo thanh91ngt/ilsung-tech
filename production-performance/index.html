@@ -331,14 +331,42 @@
  #app table td button{font-size:7px!important;padding:2px 1px!important}
 }
 
+
+/* Admin area: collapsible task groups */
+#app #accessPanel .admin-accordion{
+ margin:12px 16px;border:1px solid #dbe4ee;border-radius:12px;
+ background:#fff;overflow:hidden;box-shadow:0 2px 8px rgba(20,45,75,.04)
+}
+#app #accessPanel .admin-accordion>summary{
+ display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;
+ padding:15px 18px;font-size:14px;font-weight:750;color:#24435f;
+ background:#f5f8fc;user-select:none
+}
+#app #accessPanel .admin-accordion>summary::-webkit-details-marker{display:none}
+#app #accessPanel .admin-accordion>summary:before{
+ content:"＋";display:inline-grid;place-items:center;width:24px;height:24px;
+ border-radius:7px;background:#e3edf8;color:#28577f;font-size:16px;flex:none
+}
+#app #accessPanel .admin-accordion[open]>summary{
+ background:#eaf2fa;border-bottom:1px solid #dbe4ee;color:#173d61
+}
+#app #accessPanel .admin-accordion[open]>summary:before{content:"−"}
+#app #accessPanel .admin-accordion-body{padding:14px 16px 16px}
+#app #accessPanel .admin-accordion-body>.toolbar{margin-top:8px}
+#app #accessPanel .admin-accordion-body>.tablewrap{margin:10px 0!important}
+#app #accessPanel .admin-accordion-body>.divider{display:none}
+@media(max-width:650px){
+ #app #accessPanel .admin-accordion{margin:9px 8px}
+ #app #accessPanel .admin-accordion>summary{padding:13px 12px;font-size:13px}
+ #app #accessPanel .admin-accordion-body{padding:10px}
+}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
 <div id="saveToast" role="status" aria-live="polite"><span>✓</span><span id="saveToastText">Đã lưu hoàn thành</span></div><div id="app" class="hidden"><section id="changePasswordPanel" class="panel hidden"><h2>Thay đổi mật khẩu</h2><label>Mật khẩu hiện tại</label><input id="oldPassword" type="password"><label>Mật khẩu mới</label><input id="newPassword" type="password"><label>Xác nhận mật khẩu mới</label><input id="confirmPassword" type="password"><button id="changePasswordSave">Cập nhật mật khẩu</button><button id="changePasswordCancel" class="secondary">Đóng</button><p id="changePasswordStatus" class="status"></p></section><section class="panel"><div class="toolbar"><div><label>Ngày sản xuất</label><input id="prodDate" type="date"></div><div><label>Ca</label><select id="shift"><option value="day">Ca ngày · 08:00–17:00</option><option value="night">Ca đêm · 20:00–05:00 hôm sau</option></select></div><div><label>&nbsp;</label><button id="loadDay" class="secondary">Mở ngày</button></div></div><p id="dayStatus" class="status">Chọn ngày và ca để bắt đầu.</p></section><nav id="moduleTabs" class="module-tabs" aria-label="Các chức năng"><button type="button" data-tab-button="input" class="active">Nhập liệu</button><button type="button" data-tab-button="manpower">Nhân lực</button><button type="button" data-tab-button="otstandard">Tiêu chuẩn OT</button><button type="button" data-tab-button="stages">Công đoạn</button><button type="button" data-tab-button="manager">Điều hành</button><button type="button" data-tab-button="risk">Cảnh báo</button><button type="button" data-tab-button="recovery">Bù sản lượng</button><button type="button" data-tab-button="issues">Nhật ký sự cố</button><button type="button" data-tab-button="history">Lịch sử</button><button type="button" data-tab-button="compare">So sánh ngày</button><button type="button" data-tab-button="targetactual">Target vs Actual</button><button type="button" data-tab-button="reports">Báo cáo</button><button type="button" data-tab-button="admin" id="adminTabButton" class="hidden">Quản trị</button></nav>
-<section id="accessPanel" class="panel tab-panel hidden" data-tab="admin"><h2>Phân quyền truy cập Line</h2><p class="muted">Chỉ Admin nhìn thấy khu vực này. Quyền được lưu riêng cho Production Performance.</p><div class="toolbar"><div><label>Tài khoản</label><select id="accessUser"></select></div><div><label>Line</label><select id="accessLine"></select></div><div><label>&nbsp;</label><button id="grantAccess">Gán quyền Line</button></div></div><div class="tablewrap" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th>Line đã cấp</th><th>Thao tác</th></tr></thead><tbody id="accessRows"></tbody></table></div><p id="accessStatus" class="status"></p>
-<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
-<h2>Tiêu chuẩn nhân lực theo Model</h2>
-<p class="muted">Chỉ Admin được thêm hoặc cập nhật. Dữ liệu được lưu theo ngày hiệu lực; Model không thay đổi sẽ giữ nguyên phiên bản cũ. Cột MP được dùng làm Tiêu chuẩn Nhân viên; cột 4g được giữ riêng theo file nguồn (hiện cùng giá trị MP).</p>
+<section id="accessPanel" class="panel tab-panel hidden" data-tab="admin"><details class="admin-accordion"><summary>Phân quyền truy cập Line</summary><div class="admin-accordion-body"><p class="muted">Chỉ Admin nhìn thấy khu vực này. Quyền được lưu riêng cho Production Performance.</p><div class="toolbar"><div><label>Tài khoản</label><select id="accessUser"></select></div><div><label>Line</label><select id="accessLine"></select></div><div><label>&nbsp;</label><button id="grantAccess">Gán quyền Line</button></div></div><div class="tablewrap" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th>Line đã cấp</th><th>Thao tác</th></tr></thead><tbody id="accessRows"></tbody></table></div><p id="accessStatus" class="status"></p></div></details>
+<details class="admin-accordion"><summary>Tiêu chuẩn nhân lực theo Model</summary><div class="admin-accordion-body"><p class="muted">Chỉ Admin được thêm hoặc cập nhật. Dữ liệu được lưu theo ngày hiệu lực; Model không thay đổi sẽ giữ nguyên phiên bản cũ. Cột MP được dùng làm Tiêu chuẩn Nhân viên; cột 4g được giữ riêng theo file nguồn (hiện cùng giá trị MP).</p>
 <div class="toolbar">
  <div><label>Ngày hiệu lực</label><input id="modelManpowerStandardDate" type="date"></div>
  <div><label>&nbsp;</label><button id="modelManpowerStandardReload" class="secondary">Tải tiêu chuẩn</button></div>
@@ -346,36 +374,27 @@
  <div><label>&nbsp;</label><button id="modelManpowerStandardSave">Lưu tiêu chuẩn</button><button id="editModelStandardData" class="secondary hidden" type="button">Sửa dữ liệu</button></div>
 </div>
 <div class="tablewrap" style="margin-top:12px"><table style="min-width:900px"><thead><tr><th>Model</th><th>Type</th><th>Loại sản phẩm</th><th>MP · Nhân viên</th><th>4g</th><th>Phiên bản hiệu lực</th></tr></thead><tbody id="modelManpowerStandardRows"><tr><td colspan="6" class="muted">Đang tải tiêu chuẩn Model...</td></tr></tbody></table></div>
-<p id="modelManpowerStandardStatus" class="status">Quản lý tiêu chuẩn theo ngày hiệu lực.</p>
-<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
-<h2>Thêm tài khoản mới</h2>
-<p class="muted">Chỉ cần tên đăng nhập và mật khẩu. Tài khoản được duyệt ngay, không cần nhập email.</p>
+<p id="modelManpowerStandardStatus" class="status">Quản lý tiêu chuẩn theo ngày hiệu lực.</p></div></details>
+<details class="admin-accordion"><summary>Thêm tài khoản mới</summary><div class="admin-accordion-body"><p class="muted">Chỉ cần tên đăng nhập và mật khẩu. Tài khoản được duyệt ngay, không cần nhập email.</p>
 <div class="toolbar">
  <div><label>Tên đăng nhập</label><input id="newAccountUsername" type="text" autocomplete="off" placeholder="vd: nguyenvana"></div>
  <div><label>Vai trò ban đầu</label><select id="newAccountRole"><option value="user">User</option><option value="viewer">Viewer</option><option value="admin">Admin</option></select></div>
  <div><label>Mật khẩu ban đầu</label><input id="newAccountPassword" type="password" placeholder="Tối thiểu 8 ký tự"></div><div style="min-width:240px"><label>Gán Line (có thể chọn nhiều)</label><select id="newAccountLines" multiple size="4" style="min-width:240px"></select></div>
  <div><label>&nbsp;</label><button id="createAccountInvite">Tạo tài khoản</button></div>
 </div>
-<p id="createAccountStatus" class="status"></p>
-<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
-<h2>Quản lý tài khoản</h2>
-<p class="muted">Duyệt hoặc tạm khóa tài khoản, phân vai trò Admin/User. Không thể tự hạ quyền tài khoản đang đăng nhập hoặc khóa Admin cuối cùng.</p>
+<p id="createAccountStatus" class="status"></p></div></details>
+<details class="admin-accordion"><summary>Quản lý tài khoản</summary><div class="admin-accordion-body"><p class="muted">Duyệt hoặc tạm khóa tài khoản, phân vai trò Admin/User. Không thể tự hạ quyền tài khoản đang đăng nhập hoặc khóa Admin cuối cùng.</p>
 <div class="toolbar" style="justify-content:flex-end;margin-bottom:10px"><button id="reloadAccounts" class="secondary">Tải lại tài khoản</button></div>
 <div class="tablewrap"><table style="min-width:700px"><thead><tr><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="accountRows"><tr><td colspan="4" class="muted">Đang tải danh sách tài khoản...</td></tr></tbody></table></div>
-<p id="accountStatus" class="status"></p>
-<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
-<h2>Nhật ký chỉnh sửa dữ liệu</h2>
-<p class="muted">Ghi lại người thao tác, thời điểm, bảng dữ liệu và giá trị trước/sau khi thay đổi. Nhật ký chỉ Admin được xem.</p>
+<p id="accountStatus" class="status"></p></div></details>
+<details class="admin-accordion"><summary>Nhật ký chỉnh sửa dữ liệu</summary><div class="admin-accordion-body"><p class="muted">Ghi lại người thao tác, thời điểm, bảng dữ liệu và giá trị trước/sau khi thay đổi. Nhật ký chỉ Admin được xem.</p>
 <div class="toolbar"><div><label>Từ ngày</label><input id="auditFrom" type="date"></div><div><label>Đến ngày</label><input id="auditTo" type="date"></div><div><label>Bảng dữ liệu</label><select id="auditTable"><option value="all">Tất cả</option><option value="perf_lines">Cấu hình Line</option><option value="perf_checkpoints">Máy ép / Scan</option><option value="perf_stage_actuals">Công đoạn</option><option value="perf_issues">Sự cố</option><option value="perf_model_manpower_standards">Tiêu chuẩn nhân lực Model</option></select></div><div><label>&nbsp;</label><button id="auditReload" class="secondary">Lọc nhật ký</button></div></div>
-<div class="tablewrap" style="margin-top:12px"><table style="min-width:1000px"><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Bảng</th><th>Thao tác</th><th>Mã bản ghi</th><th>Chi tiết thay đổi</th></tr></thead><tbody id="auditRows"><tr><td colspan="6" class="muted">Chọn khoảng ngày để xem nhật ký.</td></tr></tbody></table></div><p id="auditStatus" class="status"></p>
-<div class="divider" style="border-top:1px solid #dbe4ef;margin:22px 0"></div>
-<h2>Usage · Tài nguyên hệ thống</h2>
-<p class="muted">Theo dõi mức sử dụng cơ sở dữ liệu, tài khoản, bảng dữ liệu và Storage của dự án Supabase. Số liệu cập nhật tại thời điểm bấm tải lại.</p>
+<div class="tablewrap" style="margin-top:12px"><table style="min-width:1000px"><thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Bảng</th><th>Thao tác</th><th>Mã bản ghi</th><th>Chi tiết thay đổi</th></tr></thead><tbody id="auditRows"><tr><td colspan="6" class="muted">Chọn khoảng ngày để xem nhật ký.</td></tr></tbody></table></div><p id="auditStatus" class="status"></p></div></details>
+<details class="admin-accordion"><summary>Usage · Tài nguyên hệ thống</summary><div class="admin-accordion-body"><p class="muted">Theo dõi mức sử dụng cơ sở dữ liệu, tài khoản, bảng dữ liệu và Storage của dự án Supabase. Số liệu cập nhật tại thời điểm bấm tải lại.</p>
 <div class="toolbar"><button id="usageReload" class="secondary">Cập nhật Usage</button><span id="usageUpdated" class="muted"></span></div>
 <div id="usageKpis" class="kpis" style="margin-top:12px"><div class="kpi">Đang tải dữ liệu Usage...</div></div>
 <div class="tablewrap" style="margin-top:12px"><table style="min-width:600px"><thead><tr><th>Nhóm tài nguyên</th><th>Đã sử dụng</th><th>Ghi chú</th></tr></thead><tbody id="usageRows"><tr><td colspan="3" class="muted">Đang tải...</td></tr></tbody></table></div>
-<p id="usageStatus" class="status">Chưa tải số liệu.</p>
-</section>
+<p id="usageStatus" class="status">Chưa tải số liệu.</p></div></details></section>
 <section class="panel tab-panel input-panel" data-tab="input"><div class="input-heading"><div class="input-heading-icon">📊</div><div class="input-heading-copy"><div class="input-eyebrow">PRODUCTION CONTROL</div><h2>Nhập liệu sản xuất</h2><p>Ghi nhận Máy ép và Scan theo từng mốc thời gian. Target được tính tự động theo UPH và thời lượng nghỉ.</p></div><div class="input-shift-chip">● Dữ liệu theo ngày / ca đang chọn</div></div><div class="input-actions"><div class="input-actions-copy"><b>Thao tác dữ liệu</b><span>Thiết lập Line, cập nhật sản lượng và lưu kết quả</span></div><div class="toolbar" style="margin:0"><div><label>&nbsp;</label><button id="copyPrev" class="secondary">Lấy cấu hình ngày trước</button></div><div><label>&nbsp;</label><button id="addLine">+ Thêm Line</button></div><div><label>&nbsp;</label><button id="saveAll">Lưu dữ liệu</button><button id="editInputData" class="secondary hidden" type="button">Sửa dữ liệu</button><button id="clearProductionData" class="secondary">Xóa dữ liệu đã nhập</button></div></div></div><div class="input-table-heading"><div><b>Bảng theo dõi sản lượng</b><span>So sánh Target, Máy ép và Scan tại 3 checkpoint</span></div><div class="input-legend"><span><i class="legend-target"></i> Target</span><span><i class="legend-press"></i> Máy ép</span><span><i class="legend-scan"></i> Scan</span></div></div><div id="excelImportBox" class="panel hidden" style="margin:12px 0;background:#f7faff">
 <h2>Nhập danh sách Line từ Excel</h2>
 <p class="muted">Chỉ thêm Line chưa tồn tại trong ngày/ca đang mở. Không sửa hoặc ghi đè cấu hình, số liệu và lịch sử của Line đã có.</p>
