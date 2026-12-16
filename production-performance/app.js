@@ -141,9 +141,9 @@ function analyzeLineWarnings(){
   if(latest){
    const goal=Number(line.checkpoints[latest.cp]?.target||target(latest.cp,line)||0);
    const rate=goal>0?latest.actual/goal*100:null;
-   if(rate!==null&&rate<80)add(line,3,'Hiệu suất Scan rất thấp: '+fmt(rate)+'% Target');
-   else if(rate!==null&&rate<90)add(line,2,'Hiệu suất Scan thấp: '+fmt(rate)+'% Target');
-   else if(rate!==null&&rate<95)add(line,1,'Hiệu suất Scan dưới ngưỡng theo dõi: '+fmt(rate)+'% Target');
+   if(rate!==null&&rate<50)add(line,3,'Hiệu suất Scan rất thấp: '+fmt(rate)+'% Target');
+   else if(rate!==null&&rate<70)add(line,2,'Hiệu suất Scan thấp: '+fmt(rate)+'% Target');
+   else if(rate!==null&&rate<85)add(line,1,'Hiệu suất Scan cần theo dõi: '+fmt(rate)+'% Target');
   }
   // Không cảnh báo OT chỉ dựa trên số giờ đăng ký; cần có cả tiêu chuẩn và thực tế để so sánh.
   const ot=otData.get(line.dbid)||{};
@@ -179,19 +179,22 @@ function analyzeLineWarnings(){
 }
 function applyLowestLineWarnings(){
  const warnings=analyzeLineWarnings();
+ const normalize=value=>String(value||'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('vi');
  document.querySelectorAll('#app .tab-panel tbody tr').forEach(row=>{
   row.classList.remove('line-warning-red','line-warning-orange','line-warning-yellow');
   row.removeAttribute('title');
-  let name=row.querySelector('input[data-f="line_name"]')?.value?.trim()?.toLocaleLowerCase('vi')||'';
-  if(!name){
+  let name=normalize(row.querySelector('input[data-f="line_name"]')?.value);
+  if(!name||!warnings.has(name)){
+   name='';
    for(const cell of row.querySelectorAll('td')){
-    const value=cell.textContent.trim().toLocaleLowerCase('vi');
+    const value=normalize(cell.textContent);
     if(warnings.has(value)){name=value;break;}
    }
   }
   const warning=warnings.get(name);if(!warning)return;
   const cls=warning.severity>=3?'line-warning-red':warning.severity===2?'line-warning-orange':'line-warning-yellow';
-  row.classList.add(cls);row.title=warning.reasons.join(' • ');
+  row.classList.add(cls);
+  row.title=warning.reasons.join(' • ');
  });
 }
 function installLowestLineWarnings(){
@@ -673,7 +676,7 @@ async function loadIssues(){if(!currentDay)return;try{renderIssueLines();const {
   $('issueParetoRows').innerHTML=pareto.length?pareto.map(x=>{const basis=useQty?x.qty:x.count,share=totalBasis?basis/totalBasis*100:0;cumulative+=share;return '<tr><td>'+esc(x.category)+'</td><td>'+x.count+'</td><td>'+fmt(x.qty)+'</td><td>'+fmt(x.minutes)+'</td><td>'+fmt(share)+'%</td><td>'+fmt(cumulative)+'%</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có sự cố để phân tích.</td></tr>';
   $('issueParetoNote').textContent=useQty?'Pareto theo sản lượng ảnh hưởng.':'Chưa có sản lượng ảnh hưởng; Pareto tạm xếp theo số lần xảy ra.';
   const open=lastIssueRows.filter(x=>x.status!=='resolved').length,done=lastIssueRows.length-open,qty=lastIssueRows.reduce((s,x)=>s+Number(x.affected_qty||0),0),mins=lastIssueRows.reduce((s,x)=>s+(issueDuration(x)||0),0);$('issueKpis').innerHTML='<div class="kpi">Tổng sự cố<b>'+lastIssueRows.length+'</b></div><div class="kpi">Chưa khắc phục<b>'+open+'</b></div><div class="kpi">Đã khắc phục<b>'+done+'</b></div><div class="kpi">Sản lượng ảnh hưởng<b>'+fmt(qty)+'</b></div><div class="kpi">Thời gian dừng<b>'+fmt(mins)+' phút</b></div>';const labels={open:'Chưa xử lý',in_progress:'Đang xử lý',resolved:'Đã khắc phục'};$('issueRows').innerHTML=lastIssueRows.length?lastIssueRows.map(x=>'<tr><td>'+esc(x.line_name)+'</td><td>'+esc(x.stage_name)+'</td><td>'+esc(x.category)+'</td><td style="white-space:normal;min-width:180px;text-align:left">'+esc(x.description)+'</td><td>'+new Date(x.started_at).toLocaleString('vi-VN')+'</td><td>'+(x.ended_at?new Date(x.ended_at).toLocaleString('vi-VN'):'—')+'</td><td>'+(issueDuration(x)??'Đang dừng')+'</td><td>'+fmt(x.affected_qty)+'</td><td>'+esc(x.owner||'—')+'</td><td>'+esc(x.due_date||'—')+'</td><td>'+labels[x.status]+'</td><td><button class="secondary" data-issue-edit="'+x.id+'">Sửa</button> '+(isAdminUser?'<button class="danger" data-issue-delete="'+x.id+'">Xóa</button>':'')+'</td></tr>').join(''):'<tr><td colspan="12" class="muted">Chưa có sự cố nào trong ngày/ca này.</td></tr>';$('issueRows').querySelectorAll('[data-issue-edit]').forEach(b=>b.onclick=()=>editIssue(b.dataset.issueEdit));$('issueRows').querySelectorAll('[data-issue-delete]').forEach(b=>b.onclick=()=>deleteIssue(b.dataset.issueDelete));$('issueStatusMsg').textContent='Đã tải '+lastIssueRows.length+' sự cố.';
-  updateProductionManager();}catch(e){$('issueStatusMsg').textContent='Lỗi tải nhật ký: '+e.message}}
+  updateProductionManager();applyLowestLineWarnings();}catch(e){$('issueStatusMsg').textContent='Lỗi tải nhật ký: '+e.message}}
 function editIssue(id){const x=lastIssueRows.find(r=>r.id===id);if(!x)return;editingIssueId=id;$('issueLine').value=x.line_name;$('issueStage').value=x.stage_name;$('issueCategory').value=x.category;$('issueDescription').value=x.description;$('issueStart').value=localDateTimeValue(new Date(x.started_at));$('issueEnd').value=x.ended_at?localDateTimeValue(new Date(x.ended_at)):'';$('issueQty').value=x.affected_qty;$('issueOwner').value=x.owner||'';$('issueDue').value=x.due_date||'';$('issueStatus').value=x.status;$('issueSave').textContent='Cập nhật sự cố';$('issueCancel').classList.remove('hidden')}
 function resetIssueForm(){editingIssueId=null;$('issueDescription').value='';$('issueStart').value=localDateTimeValue();$('issueEnd').value='';$('issueQty').value='0';$('issueOwner').value='';$('issueDue').value='';$('issueStatus').value='open';$('issueSave').textContent='Ghi nhận sự cố';$('issueCancel').classList.add('hidden')}
 async function saveIssue(){try{if(!currentDay)throw Error('Hãy mở ngày/ca trước.');const description=$('issueDescription').value.trim(),start=$('issueStart').value,end=$('issueEnd').value,qty=Number($('issueQty').value||0);if(!description)throw Error('Vui lòng nhập mô tả sự cố.');if(!start)throw Error('Vui lòng chọn thời điểm bắt đầu.');if(end&&new Date(end)<new Date(start))throw Error('Thời điểm kết thúc không được trước lúc bắt đầu.');if(!Number.isInteger(qty)||qty<0)throw Error('Sản lượng ảnh hưởng phải là số nguyên không âm.');const payload={day_id:currentDay.id,line_name:$('issueLine').value,stage_name:$('issueStage').value,category:$('issueCategory').value,description,started_at:new Date(start).toISOString(),ended_at:end?new Date(end).toISOString():null,affected_qty:qty,owner:$('issueOwner').value.trim()||null,due_date:$('issueDue').value||null,status:$('issueStatus').value};const result=editingIssueId?await sb.from('perf_issues').update(payload).eq('id',editingIssueId):await sb.from('perf_issues').insert(payload);if(result.error)throw result.error;$('issueStatusMsg').textContent=editingIssueId?'Đã cập nhật sự cố.':'Đã ghi nhận sự cố.';showSaveToast('Đã lưu hoàn thành nhật ký sự cố.');resetIssueForm();await loadIssues()}catch(e){$('issueStatusMsg').textContent='Không lưu được: '+e.message}}
