@@ -252,7 +252,7 @@ async function loadDay(){
   render();
   await loadResourcePanels();
   msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
-  await loadIssues();applyLowestLineWarnings();bindTabEditButtons();applyAllTabLocks();
+  await loadIssues();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();
  }catch(e){msg('Lỗi tải: '+e.message)}
 }
 async function saveAll(){try{if(isTabLocked('input'))throw Error('Dữ liệu đang khóa. Nhấn Sửa dữ liệu trước khi lưu.');const names=lines.map(l=>String(l.line_name||'').trim().toLowerCase());if(lines.some(l=>!String(l.line_name||'').trim()))throw new Error('Tên Line không được để trống.');if(new Set(names).size!==names.length)throw new Error('Tên Line bị trùng. Vui lòng kiểm tra trước khi lưu.');if(lines.some(l=>Number(l.uph)<0||Number(l.ot_hours)<0||l.checkpoints.some(c=>Number(c.machine_press)<0||Number(c.scan)<0)))throw new Error('UPH, OT, Máy ép và Scan không được âm.');if(!currentDay)currentDay=await ensureDay();for(let i=0;i<lines.length;i++){let l=lines[i];let row={id:l.dbid};if(isAdminUser){let payload={day_id:currentDay.id,line_name:l.line_name,model:l.model,uph:l.uph,meal_minutes:l.meal_minutes,ot_hours:l.ot_hours,sort_order:i};let query=l.dbid?sb.from('perf_lines').update(payload).eq('id',l.dbid):sb.from('perf_lines').upsert(payload,{onConflict:'day_id,line_name'});let result=await query.select().single();if(result.error)throw result.error;row=result.data;l.dbid=row.id}else if(!l.dbid){throw new Error('User không được tự tạo Line. Vui lòng liên hệ Admin để được cấp Line.');}for(let cp=0;cp<3;cp++){let r=await sb.from('perf_checkpoints').upsert({line_id:row.id,checkpoint:checkpoints[cp],target:target(cp,l),machine_press:l.checkpoints[cp].machine_press,scan:l.checkpoints[cp].scan},{onConflict:'line_id,checkpoint'});if(r.error)throw r.error}for(const stage of productionStages){if(stage==='Scan')continue;const value=l.stageActuals?.[stage];if(value===null||value===undefined||value===''){const sr=await sb.from('perf_stage_actuals').delete().eq('line_id',row.id).eq('stage_name',stage);if(sr.error)throw sr.error}else{const sr=await sb.from('perf_stage_actuals').upsert({line_id:row.id,stage_name:stage,actual_qty:Math.max(0,Math.floor(Number(value)||0))},{onConflict:'line_id,stage_name'});if(sr.error)throw sr.error}}}if(pendingReplaceIds.length){let keep=new Set(lines.map(l=>l.dbid).filter(Boolean));for(const staleId of pendingReplaceIds){if(!keep.has(staleId)){let {error:deleteError}=await sb.from('perf_lines').delete().eq('id',staleId);if(deleteError)throw deleteError}}pendingReplaceIds=[]}msg('Đã lưu thành công '+lines.length+' Line.');await loadDay();setTabLocked('input',true);showSaveToast('Đã lưu hoàn thành dữ liệu sản xuất.')}catch(e){msg('Lỗi lưu: '+e.message)}}
@@ -745,6 +745,13 @@ function setTabLocked(tab,locked){
  });
  const save=$(tabSaveButtons[tab]);if(save){save.disabled=locked||isViewerUser;save.setAttribute('aria-disabled',String(locked||isViewerUser))}
  const edit=$(tabEditButtons[tab]);if(edit){edit.classList.toggle('hidden',!locked);edit.disabled=isViewerUser}
+}
+function lockLoadedDataTabs(){
+ if(lines.some(line=>line.dbid))setTabLocked('input',true);
+ if(manpowerData?.size)setTabLocked('manpower',true);
+ if(otData?.size)setTabLocked('otstandard',true);
+ if(lines.some(line=>Object.values(line.stageActuals||{}).some(value=>value!==null&&value!==undefined&&value!=='')))setTabLocked('stages',true);
+ if(lastIssueRows?.length)setTabLocked('issues',true);
 }
 function applyAllTabLocks(){Object.keys(tabLockSelectors).forEach(tab=>setTabLocked(tab,isTabLocked(tab)));applyAdminModelStandardLock();installTabLockObserver()}
 let tabLockObserver=null;function installTabLockObserver(){if(tabLockObserver)return;const root=document.getElementById('app');if(!root)return;tabLockObserver=new MutationObserver(()=>applyAllTabLocks());root.querySelectorAll('.tab-panel').forEach(panel=>tabLockObserver.observe(panel,{childList:true,subtree:true}))}
