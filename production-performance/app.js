@@ -150,6 +150,7 @@ async function loadDay(){
    }),
    stageActuals:stageMap.get(x.id)||{}
   }));
+  lines.forEach(applyCheckpointStageSources);
   render();
   await loadResourcePanels();
   msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
@@ -345,23 +346,76 @@ async function grantLineAccess(){try{const userId=$('accessUser').value,lineName
 let lastReportRows=[],lastReportMeta=null;
 let lastTaRows=[],lastTaMeta=null;
 let lastRiskRows=[];
-const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3","Test DMC","Test WLT","Test VSWR","Test Vision"];
+const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3","Test DMC","Test WLT","Test VSWR","Test Vision","Scan"];
 let lastPmRows=[];
 let lastRecoveryRows=[];
+function latestCheckpointValue(line,field){
+ for(let i=checkpoints.length-1;i>=0;i--){
+  const cp=line.checkpoints?.[i],value=Number(cp?.[field]||0);
+  if(value>0)return value;
+ }
+ return 0;
+}
+function applyCheckpointStageSources(line){
+ if(!line.stageActuals)line.stageActuals={};
+ const press=latestCheckpointValue(line,'machine_press');
+ const scan=latestCheckpointValue(line,'scan');
+ // Ép là sản lượng đầu ra chung của Assy Press V3 và Test DMC.
+ line.stageActuals['Assy Press V3']=press||null;
+ line.stageActuals['Test DMC']=press||null;
+ // Scan là công đoạn độc lập sau Test Vision.
+ line.stageActuals['Scan']=scan||null;
+}
 function renderStagePanel(){
- $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>'<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"></td>').join('')+'</tr>').join('')||'<tr><td colspan="9">Chưa có Line.</td></tr>';
- $('stageRows').querySelectorAll('[data-stage]').forEach(el=>el.addEventListener('change',e=>{const l=lines.find(x=>x.id===e.target.dataset.line);if(!l)return;const v=e.target.value.trim();l.stageActuals[e.target.dataset.stage]=v===''?null:Math.max(0,Math.floor(Number(v)||0));renderStageFlow();updateProductionManager();updateProductionRecovery()}));
+ lines.forEach(applyCheckpointStageSources);
+ $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>{
+  const derived=['Assy Press V3','Test DMC','Scan'].includes(s);
+  const source=derived?' readonly title="Tự lấy từ dữ liệu Ép/Scan tại tab Nhập liệu"':'';
+  return '<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"'+source+'></td>';
+ }).join('')+'</tr>').join('')||'<tr><td colspan="10">Chưa có Line.</td></tr>';
+ $('stageRows').querySelectorAll('[data-stage]:not([readonly])').forEach(el=>el.addEventListener('change',e=>{
+  const l=lines.find(x=>x.id===e.target.dataset.line);if(!l)return;
+  const v=e.target.value.trim();l.stageActuals[e.target.dataset.stage]=v===''?null:Math.max(0,Math.floor(Number(v)||0));
+  renderStageFlow();updateProductionManager();updateProductionRecovery();
+ }));
+ renderStageFlow();updateProductionManager();updateProductionRecovery();
 }
 function analyzeStages(line){
+ const known=productionStages.map(name=>({name,value:line.stageActuals?.[name]}))
+  .filter(x=>x.value!==null&&x.value!==undefined&&x.value!==''&&Number.isFinite(Number(x.value)))
+  .map(x=>({...x,value:Number(x.value)}));
  const pairs=[];
- for(let i=0;i<productionStages.length-1;i++){
-  const upstream=productionStages[i],downstream=productionStages[i+1],a=line.stageActuals?.[upstream],b=line.stageActuals?.[downstream];
-  if(a===null||a===undefined||a===''||b===null||b===undefined||b==='')continue;
-  const input=Number(a),output=Number(b),gap=input-output;
-  pairs.push({upstream,downstream,input,output,gap});
+ for(let i=0;i<known.length-1;i++){
+  const upstream=known[i],downstream=known[i+1],gap=upstream.value-downstream.value;
+  pairs.push({upstream:upstream.name,downstream:downstream.name,input:upstream.value,output:downstream.value,gap,conversion:upstream.value>0?downstream.value/upstream.value*100:null});
  }
  const buildup=pairs.filter(p=>p.gap>0).sort((a,b)=>b.gap-a.gap);
- return {pairs,candidate:buildup[0]?.downstream||null,maxGap:buildup[0]?.gap||0,count:Object.keys(line.stageActuals||{}).filter(k=>line.stageActuals[k]!==null&&line.stageActuals[k]!==undefined&&line.stageActuals[k]!=='').length};
+ return {pairs,candidate:buildup[0]?.downstream||null,maxGap:buildup[0]?.gap||0,count:known.length,knownStages:known.map(x=>x.name)};
+}
+async function saveStageActuals(){
+ const button=$('saveStageActuals'),status=$('stageStatus');
+ try{
+  if(!currentDay)throw Error('Chưa mở ngày/ca sản xuất.');
+  if(isViewerUser)throw Error('Tài khoản Viewer chỉ được xem dữ liệu.');
+  if(button)button.disabled=true;
+  for(const line of lines){
+   if(!line.dbid)throw Error('Line '+line.line_name+' chưa có ID dữ liệu. Hãy lưu cấu hình Line trước.');
+   applyCheckpointStageSources(line);
+   for(const stage of productionStages){
+    const raw=line.stageActuals?.[stage];
+    if(raw===null||raw===undefined||raw===''){
+     const {error}=await sb.from('perf_stage_actuals').delete().eq('line_id',line.dbid).eq('stage_name',stage);
+     if(error)throw Error(line.line_name+' · '+stage+': '+error.message);
+    }else{
+     const {error}=await sb.from('perf_stage_actuals').upsert({line_id:line.dbid,stage_name:stage,actual_qty:Math.max(0,Math.floor(Number(raw)||0))},{onConflict:'line_id,stage_name'});
+     if(error)throw Error(line.line_name+' · '+stage+': '+error.message);
+    }
+   }
+  }
+  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3/Test DMC; Scan tự đồng bộ sau Test Vision.';
+  renderStageFlow();updateProductionManager();updateProductionRecovery();
+ }catch(e){if(status)status.textContent='Lỗi lưu công đoạn: '+e.message;msg('Lỗi lưu công đoạn: '+e.message)}
+ finally{if(button)button.disabled=false}
 }
 function renderStageFlow(){
  const records=[];
@@ -704,7 +758,7 @@ async function clearProductionInputs(){
 $('otEditToggle').onclick=toggleOTEditMode;$('otBulkApply').onclick=applyOTBulkValue;$('otBulkSave').onclick=saveOTBulkChanges;$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');$('modelManpowerStandardReload').onclick=loadModelManpowerStandardAdmin;$('modelManpowerStandardDate').onchange=loadModelManpowerStandardAdmin;$('modelManpowerStandardAdd').onclick=()=>appendModelManpowerStandardRow();$('modelManpowerStandardSave').onclick=saveModelManpowerStandards;
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
 $('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
-$('login').onclick=async()=>{try{$('login').disabled=true;$('loginMsg').textContent='Đang đăng nhập...';const {data,error}=await sb.functions.invoke('username-login',{body:{username:$('username').value.trim().toLowerCase(),password:$('password').value}});if(error)throw error;if(data?.error)throw Error(data.error);if(!data?.session?.access_token||!data?.session?.refresh_token)throw Error('Không nhận được phiên đăng nhập.');const {error:sessionError}=await sb.auth.setSession(data.session);if(sessionError)throw sessionError;$('loginMsg').textContent='Đăng nhập thành công';await boot()}catch(e){$('loginMsg').textContent='Đăng nhập thất bại: '+e.message}finally{$('login').disabled=false}};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
+$('login').onclick=async()=>{try{$('login').disabled=true;$('loginMsg').textContent='Đang đăng nhập...';const {data,error}=await sb.functions.invoke('username-login',{body:{username:$('username').value.trim().toLowerCase(),password:$('password').value}});if(error)throw error;if(data?.error)throw Error(data.error);if(!data?.session?.access_token||!data?.session?.refresh_token)throw Error('Không nhận được phiên đăng nhập.');const {error:sessionError}=await sb.auth.setSession(data.session);if(sessionError)throw sessionError;$('loginMsg').textContent='Đăng nhập thành công';await boot()}catch(e){$('loginMsg').textContent='Đăng nhập thất bại: '+e.message}finally{$('login').disabled=false}};$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('saveStageActuals').onclick=saveStageActuals;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved,username').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(profile.username||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){$('manpowerSave').classList.add('hidden');$('otSave').classList.add('hidden');$('saveAll').classList.add('hidden');$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden');document.querySelectorAll('[data-tab=input] input,[data-tab=stages] input,#issuePanel input,#issuePanel select,#issuePanel textarea').forEach(el=>{el.disabled=true});['issueSave','issueCancel','saveAll','clearProductionData','addLine','copyPrev','openExcelImport','commitLineExcel'].forEach(id=>$(id)?.classList.add('hidden'));}await loadDay()}
 initModuleTabs();sb.auth.onAuthStateChange((_e,session)=>{if(session)boot()});boot();
 
