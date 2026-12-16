@@ -255,6 +255,45 @@
  #app .input-panel>.tablewrap>table td select{font-size:8px!important}
 }
 
+
+/* Apply viewport-fit layout consistently to EVERY data table in EVERY tab */
+#app .tablewrap{
+ display:block!important;width:auto!important;max-width:100%!important;
+ min-width:0!important;overflow-x:hidden!important;overflow-y:visible;
+}
+#app .tablewrap>table{
+ display:table!important;width:100%!important;max-width:100%!important;
+ min-width:0!important;table-layout:fixed!important;
+}
+#app .tablewrap>table th,#app .tablewrap>table td{
+ min-width:0!important;max-width:none!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;
+ word-break:normal!important;hyphens:auto;
+ padding:5px 3px!important;font-size:clamp(9px,.68vw,11px)!important;
+ line-height:1.22!important;
+}
+#app .tablewrap>table td input,#app .tablewrap>table td select,
+#app .tablewrap>table td textarea{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ box-sizing:border-box!important;padding:4px 3px!important;font-size:10px!important;
+}
+#app .tablewrap>table td button{
+ max-width:100%!important;white-space:normal!important;
+ padding:5px 5px!important;font-size:10px!important;line-height:1.2!important;
+}
+#app .tablewrap>table th{vertical-align:middle!important}
+@media(max-width:1100px){
+ #app .tablewrap>table th,#app .tablewrap>table td{
+  padding:4px 2px!important;font-size:9px!important;
+ }
+ #app .tablewrap>table td input,#app .tablewrap>table td select{font-size:9px!important}
+}
+@media(max-width:650px){
+ #app .tablewrap{overflow-x:auto!important}
+ #app .tablewrap>table{min-width:560px!important}
+ #app .tablewrap>table th,#app .tablewrap>table td{font-size:9px!important}
+}
+
 </style></head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
