@@ -257,7 +257,7 @@ async function loadDay(){
    ...x,
    checkpoints:checkpoints.map(k=>{
     const c=(x.perf_checkpoints||[]).find(z=>z.checkpoint===k);
-    return c?{target:c.target,machine_press:c.machine_press,scan:c.scan,saved_at:c.saved_at||null}:{target:0,machine_press:0,scan:0,saved_at:null};
+    return c?{target:c.target,machine_press:c.machine_press,scan:c.scan,saved_at:c.saved_at||((Number(c.machine_press||0)!==0||Number(c.scan||0)!==0)?'legacy-saved':null)}:{target:0,machine_press:0,scan:0,saved_at:null};
    }),
    stageActuals:stageMap.get(x.id)||{}
   }));
@@ -734,7 +734,7 @@ const tabSaveButtons={input:'saveAll',manpower:'manpowerSave',otstandard:'otSave
 const tabEditButtons={input:'editInputData',manpower:'editManpowerData',otstandard:'editOTData',stages:'editStageData',issues:'editIssueData',admin:'editModelStandardData'};
 function tabLockKey(tab){return 'pp-lock:'+String(currentAuthUserId||'guest')+':'+String(currentDay?.id||'no-day')+':'+tab}
 function currentCheckpointIndex(){if(!currentDay)return -1;const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));const active=getProductionShiftNow(),h=Number(parts.hour);if(currentDay.production_date!==active.date)return currentDay.production_date<active.date?2:-1;if(currentDay.shift!==active.shift)return currentDay.shift==='day'&&active.shift==='night'?2:-1;if(currentDay.shift==='day')return h<11?-1:h<14?0:h<16?1:2;return h>=20&&h<23?-1:h>=23||h<2?0:h<4?1:2}
-function isCheckpointLocked(line,cp){const c=line.checkpoints?.[cp]||{};return !!c.saved_at||Number(c.machine_press||0)!==0||Number(c.scan||0)!==0||cp<currentCheckpointIndex()}
+function isCheckpointLocked(line,cp){const c=line.checkpoints?.[cp]||{};return !!c.saved_at||cp<currentCheckpointIndex()}
 function isTabLocked(tab){try{return localStorage.getItem(tabLockKey(tab))==='1'}catch{return false}}
 const tabLockRegions={input:['lineRows'],manpower:['manpowerRows'],otstandard:['otRows','otBulkEditor'],stages:['stageRows'],issues:['issueForm'],admin:['modelManpowerStandardRows']};
 function setTabLocked(tab,locked){
