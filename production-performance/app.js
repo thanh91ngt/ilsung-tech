@@ -600,7 +600,7 @@ function getLatestScan(line){
 }
 function updateRiskPanel(){
  const rows=lines.map(l=>{
-  const latest=getLatestScan(l),planned=Math.floor(Number(l.uph||0)*(9-Number(l.meal_minutes||0)/60+Number(l.ot_hours||0)));
+  const latest=getLatestScan(l),planned=productionGoal(l);
   if(!latest)return {line:l.line_name,actual:0,forecast:0,planned,gap:planned,required:null,status:'Chưa nhập Scan',className:'muted'};
   const remain=remainingProductive(latest.cp,l)+Number(l.ot_hours||0);
   const projected=forecast(l),gap=planned-projected,attainment=planned>0?projected/planned*100:0;
