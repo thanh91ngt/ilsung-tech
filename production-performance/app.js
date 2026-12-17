@@ -251,7 +251,7 @@ async function loadDay(){
   if(lineIds.length){
    const {data:stageData,error:stageError}=await sb.from('perf_stage_actuals').select('line_id,stage_name,actual_qty').in('line_id',lineIds);
    if(stageError)throw stageError;
-   (stageData||[]).forEach(x=>{if(!stageMap.has(x.line_id))stageMap.set(x.line_id,{});stageMap.get(x.line_id)[x.stage_name]=x.actual_qty});
+   (stageData||[]).forEach(x=>{if(!stageMap.has(x.line_id))stageMap.set(x.line_id,{});const key=x.stage_name==='Assy Press V3'?'Assy Press V3 (Cuối chuyền)':x.stage_name;stageMap.get(x.line_id)[key]=x.actual_qty});
   }
   lines=(ls||[]).map(x=>makeLine({
    ...x,
@@ -458,7 +458,7 @@ async function grantLineAccess(){try{const userId=$('accessUser').value,lineName
 let lastReportRows=[],lastReportMeta=null;
 let lastTaRows=[],lastTaMeta=null;
 let lastRiskRows=[];
-const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3","Test DMC","Test WLT","Test VSWR","Test Vision","Scan"];
+const productionStages=["Input","Attach Metalsheet","Laser Welding","Assy Press V3 (Đầu chuyền)","Assy Press V3 (Cuối chuyền)","Test DMC","Test WLT","Test VSWR","Test Vision","Scan"];
 let lastPmRows=[];
 let lastRecoveryRows=[];
 function latestCheckpointValue(line,field){
@@ -472,16 +472,16 @@ function applyCheckpointStageSources(line){
  if(!line.stageActuals)line.stageActuals={};
  const press=latestCheckpointValue(line,'machine_press');
  const scan=latestCheckpointValue(line,'scan');
- // Ép là sản lượng đầu ra chung của Assy Press V3 và Test DMC.
- line.stageActuals['Assy Press V3']=press||null;
- line.stageActuals['Test DMC']=press||null;
+ // Sản lượng Ép tại tab Nhập liệu chỉ đồng bộ vào Assy Press V3 (Cuối chuyền).
+ // Assy Press V3 (Đầu chuyền) và Test DMC là hai công đoạn độc lập, nhập riêng.
+ line.stageActuals['Assy Press V3 (Cuối chuyền)']=press||null;
  // Scan là công đoạn độc lập sau Test Vision.
  line.stageActuals['Scan']=scan||null;
 }
 function renderStagePanel(){
  lines.forEach(applyCheckpointStageSources);
  $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>{
-  const derived=['Assy Press V3','Test DMC','Scan'].includes(s);
+  const derived=['Assy Press V3 (Cuối chuyền)','Scan'].includes(s);
   const source=derived?' readonly title="Tự lấy từ dữ liệu Ép/Scan tại tab Nhập liệu"':'';
   return '<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"'+source+'></td>';
  }).join('')+'</tr>').join('')||'<tr><td colspan="10">Chưa có Line.</td></tr>';
@@ -526,7 +526,7 @@ async function saveStageActuals(){
     }
    }
   }
-  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3/Test DMC; Scan tự đồng bộ sau Test Vision.';
+  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3 (Cuối chuyền); Assy Press V3 (Đầu chuyền) và Test DMC nhập độc lập; Scan tự đồng bộ sau Test Vision.';
   renderStageFlow();updateProductionManager();updateProductionRecovery();setTabLocked('stages',true);
  }catch(e){if(status)status.textContent='Lỗi lưu công đoạn: '+e.message;msg('Lỗi lưu công đoạn: '+e.message)}
  finally{if(button)button.disabled=isTabLocked('stages')||isViewerUser}
