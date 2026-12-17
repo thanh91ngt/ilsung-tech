@@ -304,11 +304,10 @@ async function createAccountInvite(){
   const role=String(field('newAccountRole').value||'');
   const password=String(field('newAccountPassword').value||'');
   const lineSelect=field('newAccountLines');
-  const lineNames=Array.from(lineSelect.selectedOptions||[]).map(o=>o.value).filter(Boolean);
+  const lineNames=role==='viewer'?[]:Array.from(lineSelect.selectedOptions||[]).map(o=>o.value).filter(Boolean);
   if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username))throw Error('Tên đăng nhập gồm 3–32 ký tự: chữ thường, số, dấu chấm, gạch ngang hoặc gạch dưới.');
   if(!['admin','user','viewer'].includes(role))throw Error('Vai trò không hợp lệ.');
   if(password.length<8)throw Error('Mật khẩu phải có ít nhất 8 ký tự.');
-  if(role==='viewer'&&lineNames.length)throw Error('Viewer xem toàn bộ Line, không cần gán Line.');
   if(!button||!status)throw Error('Thiếu vùng trạng thái hoặc nút tạo tài khoản trên giao diện.');
   button.disabled=true;
   status.textContent='Đang gửi yêu cầu tạo tài khoản...';
