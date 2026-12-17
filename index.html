@@ -405,6 +405,49 @@
  #app [data-tab="otstandard"] .tablewrap>table{min-width:1320px!important}
 }
 </style>
+<style id="frozen-line-and-full-notes">
+/* Final table usability: horizontal scroll, frozen Line column, and fully readable notes. */
+#app .tablewrap{
+  overflow-x:auto!important;overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+}
+#app .tablewrap>table{
+  min-width:1100px!important;width:max-content!important;
+  max-width:none!important;table-layout:auto!important;
+}
+#app [data-tab="input"] .tablewrap>table{min-width:1320px!important}
+#app .tablewrap>table th:first-child,
+#app .tablewrap>table td:first-child{
+  position:sticky!important;left:0!important;z-index:4!important;
+  min-width:115px!important;width:115px!important;
+  background:#20252c!important;
+  box-shadow:2px 0 4px rgba(0,0,0,.22)!important;
+}
+#app .tablewrap>table thead th:first-child{z-index:8!important;background:#26313d!important}
+#app .tablewrap>table tbody td:first-child{font-weight:750!important}
+#app [data-tab="manpower"] .tablewrap>table,
+#app [data-tab="otstandard"] .tablewrap>table{min-width:1500px!important}
+#app [data-tab="manpower"] .tablewrap>table th:last-child,
+#app [data-tab="manpower"] .tablewrap>table td:last-child,
+#app [data-tab="otstandard"] .tablewrap>table th:last-child,
+#app [data-tab="otstandard"] .tablewrap>table td:last-child{
+  min-width:270px!important;width:270px!important;max-width:360px!important;
+}
+#app [data-tab="manpower"] textarea.resource-note,
+#app [data-tab="otstandard"] textarea.resource-note{
+  display:block!important;box-sizing:border-box!important;
+  width:100%!important;min-width:250px!important;max-width:100%!important;
+  min-height:76px!important;height:76px!important;
+  padding:7px 9px!important;line-height:1.35!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  resize:vertical!important;text-align:left!important;
+}
+@media(max-width:900px){
+ #app .tablewrap>table{min-width:1100px!important}
+ #app [data-tab="manpower"] .tablewrap>table,
+ #app [data-tab="otstandard"] .tablewrap>table{min-width:1500px!important}
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
