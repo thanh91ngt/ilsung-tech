@@ -775,6 +775,8 @@ function refreshCheckpointEditability(){
   else el.removeAttribute('title');
  });
 }
+if(!window.__ppCheckpointLockTimer){window.__ppCheckpointLockTimer=setInterval(()=>{refreshCheckpointEditability()},30000)}
+
 function isTabLocked(tab){try{return localStorage.getItem(tabLockKey(tab))==='1'}catch{return false}}
 const tabLockRegions={input:['lineRows'],manpower:['manpowerRows'],otstandard:['otRows','otBulkEditor'],stages:['stageRows'],issues:['issueForm'],admin:['modelManpowerStandardRows']};
 function setTabLocked(tab,locked){
