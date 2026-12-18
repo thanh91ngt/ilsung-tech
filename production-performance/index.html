@@ -655,6 +655,77 @@
 #app #inputKpis.input-summary-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}#app #inputKpis .kpi{min-height:100px!important}
 @media(max-width:650px){#app .tab-panel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px!important}#app .tab-panel .kpis>.kpi{padding:11px 10px 11px 13px!important;border-radius:10px!important;gap:5px!important}#app .tab-panel .kpis>.kpi .kpi-value,#app .tab-panel .kpis>.kpi>b{font-size:21px!important}#app .tab-panel .kpis>.kpi .kpi-label{font-size:10px!important}#app .tab-panel .kpis>.kpi .kpi-note,#app .tab-panel .kpis>.kpi>span{font-size:9px!important}#app #inputKpis.input-summary-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 </style>
+<style id="final-all-tabs-professional-table-system">
+/* One restrained enterprise table system across every module and admin sub-table. */
+#app .tab-panel{border-top-color:#244766!important}
+#app .tab-panel>h2:before{background:#244766!important}
+#app .tab-panel table{border-collapse:separate!important;border-spacing:0!important;background:#fff!important;color:#26384a!important}
+#app .tab-panel table thead th,
+#app .tab-panel .tablewrap table thead th,
+#app .tab-panel table thead tr:first-child th,
+#app .tab-panel table thead tr:nth-child(2) th,
+#app .tab-panel table thead th[rowspan],
+#app .tab-panel table thead th[colspan]{
+ background:#244766!important;color:#fff!important;
+ font-family:inherit!important;font-size:11px!important;font-weight:700!important;
+ letter-spacing:.12px!important;line-height:1.35!important;
+ text-align:center!important;vertical-align:middle!important;
+ padding:10px 8px!important;border:0!important;
+ border-right:1px solid #3b5a76!important;border-bottom:1px solid #3b5a76!important;
+ text-shadow:none!important;box-shadow:none!important;
+}
+#app .tab-panel table thead tr:first-child th{background:#1d3d5a!important;color:#fff!important}
+#app .tab-panel table thead tr:nth-child(2) th{background:#315675!important;color:#fff!important}
+#app .tab-panel table thead th:first-child{border-top-left-radius:5px}
+#app .tab-panel table thead th:last-child{border-top-right-radius:5px}
+#app .tab-panel table tbody td{
+ background:#fff!important;color:#34495e!important;
+ border-right:1px solid #e8edf3!important;border-bottom:1px solid #e8edf3!important;
+ font-size:11px!important;line-height:1.4!important;vertical-align:middle!important;
+}
+#app .tab-panel table tbody tr:nth-child(even) td{background:#f7f9fc!important}
+#app .tab-panel table tbody tr:hover td{background:#eef4fa!important}
+#app .tab-panel table tbody td:first-child{font-weight:650!important;color:#263f56!important}
+#app .tab-panel table tbody td input,
+#app .tab-panel table tbody td select,
+#app .tab-panel table tbody td textarea{
+ background:#fff!important;color:#26384a!important;border:1px solid #d6e0e9!important;
+ border-radius:7px!important;box-shadow:none!important;
+}
+#app .tab-panel table tbody td input:focus,
+#app .tab-panel table tbody td select:focus,
+#app .tab-panel table tbody td textarea:focus{
+ outline:none!important;border-color:#477da9!important;box-shadow:0 0 0 2px rgba(71,125,169,.12)!important;
+}
+/* Remove decorative column-by-column color bands from resource tables. */
+#app [data-tab="manpower"] .tablewrap table tbody td:nth-child(n),
+#app [data-tab="otstandard"] .tablewrap table tbody td:nth-child(n){background:transparent!important}
+#app [data-tab="manpower"] .tablewrap table tbody tr:nth-child(even) td,
+#app [data-tab="otstandard"] .tablewrap table tbody tr:nth-child(even) td{background:#f7f9fc!important}
+/* Keep frozen identity cells readable without introducing a second palette. */
+#app [data-tab="input"]>.tablewrap>table tbody td:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table tbody td:first-child,
+#app [data-tab="otstandard"] .tablewrap>table tbody td:first-child{
+ background:#f1f5f9!important;color:#263f56!important;
+}
+#app [data-tab="input"]>.tablewrap>table thead th:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table thead th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table thead th:first-child{
+ background:#244766!important;color:#fff!important;
+}
+/* Semantic warning states remain distinct, but use muted readable fills. */
+#app .tab-panel table tbody tr.line-warning-red td{background:#fff1f0!important}
+#app .tab-panel table tbody tr.line-warning-orange td{background:#fff7ed!important}
+#app .tab-panel table tbody tr.line-warning-yellow td{background:#fffbeb!important}
+#app .tab-panel table tbody tr.line-warning-red td:first-child{color:#a8322a!important}
+#app .tab-panel table tbody tr.line-warning-orange td:first-child{color:#9a5a16!important}
+#app .tab-panel table tbody tr.line-warning-yellow td:first-child{color:#856515!important}
+@media(max-width:650px){
+ #app .tab-panel table thead th,
+ #app .tab-panel .tablewrap table thead th{font-size:9px!important;padding:8px 5px!important;line-height:1.3!important}
+ #app .tab-panel table tbody td{font-size:9px!important;padding:6px 4px!important}
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
