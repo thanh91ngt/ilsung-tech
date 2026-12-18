@@ -919,6 +919,45 @@
 }
 
 </style>
+<style id="mobile-ot-table-compact">
+/* Mobile-only compact OT tables: prevent oversized minimum widths and oversized note columns. */
+@media (max-width:650px){
+  #app [data-tab="otstandard"] .tablewrap{
+    width:calc(100% - 16px)!important;max-width:100%!important;
+    margin:0 8px 12px!important;overflow-x:auto!important;
+    -webkit-overflow-scrolling:touch!important;
+  }
+  #app [data-tab="otstandard"] .tablewrap>table{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    table-layout:fixed!important;
+  }
+  #app [data-tab="otstandard"] .tablewrap>table th,
+  #app [data-tab="otstandard"] .tablewrap>table td{
+    min-width:0!important;width:auto!important;max-width:none!important;
+    padding:6px 3px!important;font-size:11px!important;line-height:1.25!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+  }
+  #app [data-tab="otstandard"] .tablewrap>table th:first-child,
+  #app [data-tab="otstandard"] .tablewrap>table td:first-child{
+    width:66px!important;min-width:66px!important;max-width:66px!important;
+    position:sticky!important;left:0!important;
+  }
+  #app [data-tab="otstandard"] .tablewrap>table td input,
+  #app [data-tab="otstandard"] .tablewrap>table td select{
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    min-height:30px!important;height:30px!important;padding:3px 2px!important;
+    font-size:11px!important;
+  }
+  #app [data-tab="otstandard"] .tablewrap>table th:last-child,
+  #app [data-tab="otstandard"] .tablewrap>table td:last-child{
+    width:auto!important;min-width:0!important;max-width:none!important;
+  }
+  #app [data-tab="otstandard"] textarea.resource-note{
+    min-width:0!important;width:100%!important;max-width:100%!important;
+    min-height:54px!important;height:54px!important;font-size:11px!important;
+  }
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
