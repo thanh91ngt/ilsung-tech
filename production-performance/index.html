@@ -555,6 +555,92 @@
  background:#fff!important;color:#26384a!important;border-color:#cbd8e6!important;
 }
 </style>
+<style id="unified-table-header-system">
+/* One consistent, readable table-header and frozen-column system across every tab. */
+#app .tab-panel .tablewrap table thead th,
+#app .tab-panel table thead th {
+  background:#244766 !important;
+  color:#ffffff !important;
+  font-family:inherit !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.15px !important;
+  line-height:1.35 !important;
+  text-align:center !important;
+  vertical-align:middle !important;
+  padding:10px 8px !important;
+  border-color:#3d5d79 !important;
+  border-bottom:1px solid #52718c !important;
+  text-shadow:none !important;
+}
+#app .tab-panel .tablewrap table thead tr:first-child th,
+#app .tab-panel table thead tr:first-child th {
+  background:#1d3c59 !important;
+  color:#ffffff !important;
+  font-size:11px !important;
+  font-weight:750 !important;
+}
+#app .tab-panel .tablewrap table thead tr:nth-child(2) th,
+#app .tab-panel table thead tr:nth-child(2) th {
+  background:#e7eff7 !important;
+  color:#29445d !important;
+  font-size:10px !important;
+  font-weight:700 !important;
+  border-color:#cbd8e5 !important;
+  text-shadow:none !important;
+}
+#app .tab-panel .tablewrap table thead th[rowspan],
+#app .tab-panel table thead th[rowspan] {
+  background:#244766 !important;
+  color:#ffffff !important;
+}
+#app .tab-panel .tablewrap table thead tr:first-child th[colspan],
+#app .tab-panel table thead tr:first-child th[colspan] {
+  background:#1d3c59 !important;
+  color:#ffffff !important;
+}
+#app .tab-panel [data-tab] table tbody td:first-child,
+#app .tab-panel table tbody td:first-child {
+  color:#263f56 !important;
+  font-weight:700 !important;
+}
+/* Frozen identity columns use a single light slate surface in all relevant tabs. */
+#app [data-tab="input"]>.tablewrap>table th:nth-child(-n+5),
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table th:first-child,
+#app [data-tab="manpower"] .tablewrap>table td:first-child,
+#app [data-tab="otstandard"] .tablewrap>table th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table td:first-child {
+  background:#edf3f8 !important;
+  color:#263f56 !important;
+  border-color:#d2dee9 !important;
+  text-shadow:none !important;
+}
+#app [data-tab="input"]>.tablewrap>table thead th:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table thead th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table thead th:first-child {
+  background:#244766 !important;
+  color:#ffffff !important;
+}
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5) input,
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5) select,
+#app [data-tab="manpower"] .tablewrap>table td:first-child input,
+#app [data-tab="otstandard"] .tablewrap>table td:first-child input {
+  background:#ffffff !important;
+  color:#263f56 !important;
+  border:1px solid #cbd8e5 !important;
+}
+#app .tab-panel .tablewrap table thead th {
+  box-shadow:none !important;
+}
+@media(max-width:650px){
+  #app .tab-panel .tablewrap table thead th,
+  #app .tab-panel table thead th {
+    font-size:10px !important;
+    padding:8px 5px !important;
+  }
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
