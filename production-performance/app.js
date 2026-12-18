@@ -872,7 +872,7 @@ function renderOTHoursSummary(){
   return '<tr><td><b>'+esc(l.line_name)+'</b></td><td>'+resourceInput(l.dbid,'standard_hours',std,true)+'</td><td>'+resourceInput(l.dbid,'actual_hours',act,true)+'</td><td>'+resourceBalance(std,act)+'</td></tr>';
  }).join('')||'<tr><td colspan="4">Chưa có dữ liệu.</td></tr>';
  const sumStd=[...totals.values()].reduce((a,v)=>a+v,0),sumAct=[...actualTotals.values()].reduce((a,v)=>a+v,0);
- $('otKpis').innerHTML='<div class="kpi">Tổng tiêu chuẩn OT<b>'+fmt(sumStd)+' giờ</b></div><div class="kpi">Tổng thực tế OT<b>'+fmt(sumAct)+' giờ</b></div><div class="kpi">Balance OT<b class="'+(sumStd-sumAct<0?'negative':'positive')+'">'+fmt(sumStd-sumAct)+' giờ</b></div>';
+ $('otKpis').innerHTML='<div class="kpi"><div class="kpi-label">Tổng tiêu chuẩn OT</div><div class="kpi-value">'+fmt(sumStd)+' <span>giờ</span></div><div class="kpi-note">Tổng định mức OT được thiết lập</div></div><div class="kpi"><div class="kpi-label">Tổng đăng ký OT thực tế</div><div class="kpi-value">'+fmt(sumAct)+' <span>giờ</span></div><div class="kpi-note">Tổng số giờ OT đã đăng ký</div></div><div class="kpi"><div class="kpi-label">Chênh lệch OT</div><div class="kpi-value '+(sumStd-sumAct<0?'negative':'positive')+'">'+(sumStd-sumAct>0?'+':'')+fmt(sumStd-sumAct)+' <span>giờ</span></div><div class="kpi-note">Tiêu chuẩn − Đăng ký thực tế</div></div>';
 }
 function renderResourcePanels(){
  deriveOTRegistrations();
@@ -895,7 +895,7 @@ function renderResourcePanels(){
  $('manpowerRows').innerHTML=mRows||'<tr><td colspan="12">Chưa có Line trong ngày/ca này.</td></tr>';
  applyRankedRowStyle('manpowerRows',manpowerLines.map(l=>{const d=manpowerData.get(l.dbid)||{},mapped=modelManpowerStandards.get(normalizeModelKey(l.model)),std={employee:mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0),leader:Number(d.standard_leader||0),support:Number(d.standard_support||0)},shortage=['employee','leader','support'].reduce((v,k)=>v+Math.max(0,std[k]-Number(d['actual_'+k]||0)),0);return shortage>=3?3:shortage>0?2:0;}));
  const mTotals=fields.map(k=>({s:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['standard_'+k]||0),0),a:lines.reduce((a,l)=>a+Number(manpowerData.get(l.dbid)?.['actual_'+k]||0),0)}));
- $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi">'+fields[i].toUpperCase()+'<b>'+fmt(x.a)+' / '+fmt(x.s)+'</b><span class="muted">Thực tế / Tiêu chuẩn</span></div>').join('');
+ $('manpowerKpis').innerHTML=mTotals.map((x,i)=>'<div class="kpi"><div class="kpi-label">'+({employee:'Nhân viên',leader:'Leader',support:'Support'}[fields[i]])+'</div><div class="kpi-value">'+fmt(x.a)+' <span>/ '+fmt(x.s)+'</span></div><div class="kpi-note">Thực tế / Tiêu chuẩn</div><div class="kpi-progress"><i style="width:'+(x.s?Math.min(100,x.a/x.s*100):0)+'%"></i></div></div>').join('');
  const otLines=lines.filter(l=>l.dbid).slice().sort((a,b)=>{
   const score=line=>{const d=otData.get(line.dbid)||{},w={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};return Object.entries(w).reduce((v,[k,h])=>v+(Number(d['actual_'+k]||0)-Number(d['standard_'+k]||0))*h,0)};
   return score(b)-score(a);
