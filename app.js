@@ -150,9 +150,9 @@ function makeLine(data={}){return {id:data.id||crypto.randomUUID(),dbid:data.id|
 const productionLineCollator=new Intl.Collator('vi',{numeric:true,sensitivity:'base'});
 function productionLineSortKey(value){
  const name=String(value||'').trim();
- const match=name.match(/^line\\s*(\\d+)\\s*([a-z]*)$/i);
+ const match=name.match(/^line\s*(\d+)\s*([a-z]*)$/i);
  if(match)return {kind:0,number:Number(match[1]),suffix:match[2].toUpperCase(),name};
- const normalized=name.toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+ const normalized=name.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const special=normalized==='vat lieu'?1:normalized==='vp'?2:0;
  return {kind:1,special,name};
 }
