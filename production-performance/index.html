@@ -524,6 +524,37 @@
  #app [data-tab="input"]>.tablewrap>table th,#app [data-tab="input"]>.tablewrap>table td{font-size:9px!important;padding:5px 3px!important}
 }
 </style>
+<style id="frozen-columns-unified-theme">
+/* Unified readable frozen-column palette across Input, Manpower and OT tabs. */
+#app [data-tab="input"]>.tablewrap>table th:nth-child(-n+5),
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table th:first-child,
+#app [data-tab="manpower"] .tablewrap>table td:first-child,
+#app [data-tab="otstandard"] .tablewrap>table th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table td:first-child{
+ background:#e8f0f8!important;
+ color:#26384a!important;
+ border-color:#cbd8e6!important;
+}
+#app [data-tab="input"]>.tablewrap>table thead th:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table thead th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table thead th:first-child{
+ background:#d8e5f1!important;
+ color:#20364b!important;
+ font-weight:700!important;
+}
+#app [data-tab="input"]>.tablewrap>table tbody td:nth-child(-n+5),
+#app [data-tab="manpower"] .tablewrap>table tbody td:first-child,
+#app [data-tab="otstandard"] .tablewrap>table tbody td:first-child{
+ color:#26384a!important;
+}
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5) input,
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5) select,
+#app [data-tab="manpower"] .tablewrap>table td:first-child input,
+#app [data-tab="otstandard"] .tablewrap>table td:first-child input{
+ background:#fff!important;color:#26384a!important;border-color:#cbd8e6!important;
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
