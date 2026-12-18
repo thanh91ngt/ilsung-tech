@@ -958,6 +958,39 @@
   }
 }
 </style>
+<style id="mobile-ot-hours-summary-compact">
+/* Compact the OT hours summary so all four columns, including Balance, fit on mobile. */
+@media(max-width:650px){
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows){
+   width:calc(100% - 20px)!important;max-width:100%!important;
+   margin:10px 10px 14px!important;overflow-x:hidden!important;
+   border-radius:9px!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table{
+   width:100%!important;min-width:0!important;max-width:100%!important;
+   table-layout:fixed!important;border-collapse:collapse!important;
+   font-size:11px!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table th,
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table td{
+   width:25%!important;min-width:0!important;max-width:none!important;
+   padding:7px 3px!important;font-size:11px!important;line-height:1.25!important;
+   white-space:normal!important;overflow-wrap:anywhere!important;text-align:center!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table th:first-child,
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table td:first-child{
+   width:25%!important;min-width:0!important;max-width:none!important;
+   position:static!important;left:auto!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table th{
+   font-size:10px!important;font-weight:750!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap:has(#otHoursRows)>table td input{
+   box-sizing:border-box!important;width:100%!important;min-width:0!important;
+   max-width:100%!important;padding:4px 2px!important;font-size:11px!important;
+ }
+}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
