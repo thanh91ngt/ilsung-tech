@@ -740,7 +740,7 @@ let manpowerData=new Map(),otData=new Map();
 let otEditMode=false,otSelectedLines=new Set();
 const resourceNum=(id,key)=>Number(document.querySelector('[data-resource="'+id+'"][data-key="'+key+'"]')?.value||0);
 const tabLockSelectors={
- input:'#lineRows input,#lineRows select',
+ input:'#lineRows input:not([data-cp]),#lineRows select',
  manpower:'#manpowerRows input,#manpowerRows select',
  otstandard:'#otRows input,#otRows select,#otBulkEditor input,#otBulkEditor select',
  stages:'#stageRows input:not([readonly]),#stageRows select',
@@ -778,7 +778,7 @@ function refreshCheckpointEditability(){
 if(!window.__ppCheckpointLockTimer){window.__ppCheckpointLockTimer=setInterval(()=>{refreshCheckpointEditability()},30000)}
 
 function isTabLocked(tab){try{return localStorage.getItem(tabLockKey(tab))==='1'}catch{return false}}
-const tabLockRegions={input:['lineRows'],manpower:['manpowerRows'],otstandard:['otRows','otBulkEditor'],stages:['stageRows'],issues:['issueForm'],admin:['modelManpowerStandardRows']};
+const tabLockRegions={input:[],manpower:['manpowerRows'],otstandard:['otRows','otBulkEditor'],stages:['stageRows'],issues:['issueForm'],admin:['modelManpowerStandardRows']};
 function setTabLocked(tab,locked){
  locked=!!locked;
  try{if(locked)localStorage.setItem(tabLockKey(tab),'1');else localStorage.removeItem(tabLockKey(tab))}catch{}
