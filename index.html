@@ -725,6 +725,76 @@
  #app .tab-panel .tablewrap table thead th{font-size:9px!important;padding:8px 5px!important;line-height:1.3!important}
  #app .tab-panel table tbody td{font-size:9px!important;padding:6px 4px!important}
 }
+
+/* Final responsive table typography and column sizing — shared by every tab. */
+#app .tab-panel .tablewrap{max-width:100%;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+#app .tab-panel .tablewrap>table{
+  table-layout:auto!important;width:max-content!important;max-width:none!important;
+  border-collapse:separate!important;border-spacing:0!important;
+}
+#app .tab-panel .tablewrap>table thead th{
+  background:#244766!important;color:#fff!important;
+  font-size:12px!important;font-weight:750!important;line-height:1.4!important;
+  letter-spacing:.12px!important;padding:11px 9px!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  min-width:76px;max-width:180px;
+}
+#app .tab-panel .tablewrap>table thead tr:first-child th,
+#app .tab-panel .tablewrap>table thead tr:nth-child(2) th,
+#app .tab-panel .tablewrap>table thead th[colspan],
+#app .tab-panel .tablewrap>table thead th[rowspan]{background:#244766!important;color:#fff!important}
+#app .tab-panel .tablewrap>table tbody td{
+  font-size:12px!important;line-height:1.45!important;padding:9px 8px!important;
+  vertical-align:middle!important;white-space:nowrap;
+}
+#app .tab-panel .tablewrap>table tbody td input,
+#app .tab-panel .tablewrap>table tbody td select{
+  font-size:12px!important;min-height:36px!important;padding:7px 8px!important;
+}
+#app .tab-panel .tablewrap>table tbody td:first-child,
+#app .tab-panel .tablewrap>table thead th:first-child{
+  position:sticky!important;left:0!important;z-index:5!important;
+  min-width:112px!important;width:112px!important;max-width:160px!important;
+  box-shadow:2px 0 5px rgba(25,50,75,.10)!important;
+}
+#app .tab-panel .tablewrap>table thead th:first-child{z-index:9!important;background:#244766!important;color:#fff!important}
+#app .tab-panel .tablewrap>table tbody td:first-child{background:#edf3f8!important;color:#263f56!important;font-weight:750!important}
+#app [data-tab="input"]>.tablewrap>table th:nth-child(-n+5),
+#app [data-tab="input"]>.tablewrap>table td:nth-child(-n+5){position:sticky!important}
+#app [data-tab="input"]>.tablewrap>table thead th:nth-child(-n+5){background:#244766!important;color:#fff!important}
+#app [data-tab="input"]>.tablewrap>table tbody td:nth-child(-n+5){background:#edf3f8!important;color:#263f56!important}
+#app [data-tab="input"]>.tablewrap>table tbody td:nth-child(-n+5) input,
+#app [data-tab="input"]>.tablewrap>table tbody td:nth-child(-n+5) select{font-size:12px!important}
+#app [data-tab="manpower"] .tablewrap>table,
+#app [data-tab="otstandard"] .tablewrap>table{min-width:1250px!important}
+#app [data-tab="manpower"] .tablewrap>table th,
+#app [data-tab="otstandard"] .tablewrap>table th{min-width:88px;max-width:150px}
+#app .tab-panel .tablewrap>table td .resource-note,
+#app .tab-panel .tablewrap>table td textarea{min-width:180px;max-width:280px;white-space:pre-wrap}
+@media(max-width:650px){
+  #app .tab-panel .tablewrap>table thead th{font-size:11px!important;padding:9px 7px!important;min-width:72px}
+  #app .tab-panel .tablewrap>table tbody td{font-size:11.5px!important;padding:8px 6px!important}
+  #app .tab-panel .tablewrap>table tbody td input,
+  #app .tab-panel .tablewrap>table tbody td select{font-size:11.5px!important;min-height:35px!important;padding:6px!important}
+  #app .tab-panel .tablewrap>table tbody td:first-child,
+  #app .tab-panel .tablewrap>table thead th:first-child{min-width:100px!important;width:100px!important}
+  #app [data-tab="input"]>.tablewrap>table{min-width:1450px!important}
+  #app [data-tab="input"]>.tablewrap>table th,
+  #app [data-tab="input"]>.tablewrap>table td{font-size:11px!important;padding:7px 5px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(1),#app [data-tab="input"]>.tablewrap>table td:nth-child(1){width:80px!important;min-width:80px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(2),#app [data-tab="input"]>.tablewrap>table td:nth-child(2){width:72px!important;min-width:72px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(3),#app [data-tab="input"]>.tablewrap>table td:nth-child(3){width:50px!important;min-width:50px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(4),#app [data-tab="input"]>.tablewrap>table td:nth-child(4){width:48px!important;min-width:48px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(5),#app [data-tab="input"]>.tablewrap>table td:nth-child(5){width:92px!important;min-width:92px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(6),#app [data-tab="input"]>.tablewrap>table td:nth-child(6){width:62px!important;min-width:62px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(n+7),#app [data-tab="input"]>.tablewrap>table td:nth-child(n+7){width:70px!important;min-width:70px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(1),#app [data-tab="input"]>.tablewrap>table td:nth-child(1){left:0!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(2),#app [data-tab="input"]>.tablewrap>table td:nth-child(2){left:80px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(3),#app [data-tab="input"]>.tablewrap>table td:nth-child(3){left:152px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(4),#app [data-tab="input"]>.tablewrap>table td:nth-child(4){left:202px!important}
+  #app [data-tab="input"]>.tablewrap>table th:nth-child(5),#app [data-tab="input"]>.tablewrap>table td:nth-child(5){left:250px!important}
+}
+
 </style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
