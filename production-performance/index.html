@@ -641,6 +641,20 @@
   }
 }
 </style>
+<style id="professional-summary-cards">
+#app .tab-panel .kpis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;gap:12px!important;align-items:stretch!important;padding:16px 20px 12px!important}
+#app .tab-panel .kpis>.kpi{position:relative!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;gap:7px!important;min-width:0!important;padding:15px 16px!important;border:1px solid #dce5ef!important;border-radius:13px!important;background:#fff!important;color:#334b63!important;box-shadow:0 3px 12px rgba(28,55,85,.055)!important;overflow:hidden!important;text-align:left!important}
+#app .tab-panel .kpis>.kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#477da9;border-radius:13px 0 0 13px}
+#app .tab-panel .kpis>.kpi .kpi-label{color:#647b91!important;font-size:11px!important;font-weight:750!important;letter-spacing:.2px!important;line-height:1.35!important}
+#app .tab-panel .kpis>.kpi .kpi-value,#app .tab-panel .kpis>.kpi>b{display:block!important;margin:0!important;color:#183d5d!important;font-size:25px!important;font-weight:800!important;line-height:1.15!important;letter-spacing:-.45px!important;font-variant-numeric:tabular-nums!important}
+#app .tab-panel .kpis>.kpi .kpi-value span{font-size:13px!important;font-weight:650!important;color:#62788d!important;letter-spacing:0!important}
+#app .tab-panel .kpis>.kpi .kpi-note,#app .tab-panel .kpis>.kpi>span{color:#8292a3!important;font-size:10px!important;line-height:1.4!important}
+#app .tab-panel .kpis>.kpi .positive{color:#13805b!important}#app .tab-panel .kpis>.kpi .negative{color:#c45b43!important}
+#app .tab-panel .kpis>.kpi .kpi-progress{height:5px!important;margin-top:3px!important;border-radius:10px!important;background:#edf2f6!important;overflow:hidden!important}
+#app .tab-panel .kpis>.kpi .kpi-progress i{display:block!important;height:100%!important;border-radius:10px!important;background:#2b9b78!important}
+#app #inputKpis.input-summary-kpis{grid-template-columns:repeat(3,minmax(0,1fr))!important}#app #inputKpis .kpi{min-height:100px!important}
+@media(max-width:650px){#app .tab-panel .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;padding:12px!important}#app .tab-panel .kpis>.kpi{padding:11px 10px 11px 13px!important;border-radius:10px!important;gap:5px!important}#app .tab-panel .kpis>.kpi .kpi-value,#app .tab-panel .kpis>.kpi>b{font-size:21px!important}#app .tab-panel .kpis>.kpi .kpi-label{font-size:10px!important}#app .tab-panel .kpis>.kpi .kpi-note,#app .tab-panel .kpis>.kpi>span{font-size:9px!important}#app #inputKpis.input-summary-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
 </head><body>
 <header class="top"><div><h1>ILSUNG-Tech · Production Performance</h1><small>Quản lý hiệu suất theo giờ · Lịch sử · Dự báo OT</small></div><div class="row"><span id="userLabel" class="muted" style="color:#d7e7fb"></span><button id="changePasswordOpen" class="secondary hidden">Đổi mật khẩu</button><button id="logout" class="secondary hidden">Đăng xuất</button></div></header>
 <main class="wrap"><section id="loginPanel" class="panel auth"><h2>Đăng nhập</h2><p class="muted">Đăng nhập bằng tên đăng nhập và mật khẩu do Admin cấp.</p><label>Tên đăng nhập</label><input id="username" type="text" autocomplete="username" style="width:100%"><br><br><label>Mật khẩu</label><input id="password" type="password" autocomplete="current-password" style="width:100%"><br><br><button id="login" style="width:100%">Đăng nhập</button><p id="loginMsg" class="status"></p></section>
