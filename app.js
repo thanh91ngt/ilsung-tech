@@ -62,7 +62,7 @@ function productionGoalHours(line){const ot=Number(line.ot_hours||0);const meal=
 function productionGoal(line){return Math.floor(Number(line.uph||0)*productionGoalHours(line))}
 function pct(a,b){return b>0?(a/b*100):0}
 function remainingProductive(cp,line){let remaining=9-hoursAt(cp);if(cp<1)remaining-=line.meal_minutes/60;return Math.max(0,remaining)}
-function forecast(line){let cp=line.checkpoints[2].scan>0?2:line.checkpoints[1].scan>0?1:line.checkpoints[0].scan>0?0:-1;if(cp<0)return 0;let actual=Number(line.checkpoints[cp].scan||0);return Math.round(actual+Number(line.uph||0)*(remainingProductive(cp,line)+Number(line.ot_hours||0)))}
+function forecast(line){let cp=line.checkpoints[2].scan>0?2:line.checkpoints[1].scan>0?1:line.checkpoints[0].scan>0?0:-1;if(cp<0)return 0;const actual=Number(line.checkpoints[cp].scan||0);let elapsed=productiveHours(cp,line);if(cp===2)elapsed=Math.max(0,elapsed-10/60);if(elapsed<=0)return 0;const actualRate=actual/elapsed;return Math.round(actualRate*productionGoalHours(line))}
 function normalizeExcelHeader(v){return String(v??'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]/g,'')}
 function parseExcelNumber(v,label,row,required=false){
  if(v===undefined||v===null||String(v).trim()===''){if(required)throw Error('Dòng '+row+': thiếu '+label);return 0}
