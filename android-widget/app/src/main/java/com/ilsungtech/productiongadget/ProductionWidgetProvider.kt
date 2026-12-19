@@ -29,7 +29,16 @@ class ProductionWidgetProvider : AppWidgetProvider() {
             val v=RemoteViews(context.packageName,R.layout.widget_production)
             val open=PendingIntent.getActivity(context,0,Intent(context,LoginActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val refresh=PendingIntent.getBroadcast(context,1,Intent(context,ProductionWidgetProvider::class.java).setAction(ACTION_REFRESH),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            v.setOnClickPendingIntent(R.id.shiftInfo,open); v.setOnClickPendingIntent(R.id.scanValue,open); v.setOnClickPendingIntent(R.id.manpowerValue,open); v.setOnClickPendingIntent(R.id.otValue,open); v.setOnClickPendingIntent(R.id.refresh,refresh)
+            val web = "https://thanh91ngt.github.io/ilsung-tech/?tab="
+            fun tabIntent(tab: String, request: Int): PendingIntent {
+                val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(web + tab))
+                return PendingIntent.getActivity(context,request,view,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            }
+            v.setOnClickPendingIntent(R.id.shiftInfo,tabIntent("manager",10))
+            v.setOnClickPendingIntent(R.id.scanValue,tabIntent("manager",11))
+            v.setOnClickPendingIntent(R.id.manpowerValue,tabIntent("manpower",12))
+            v.setOnClickPendingIntent(R.id.otValue,tabIntent("otstandard",13))
+            v.setOnClickPendingIntent(R.id.refresh,refresh)
             if(data==null) {
                 v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Đang cập nhật dữ liệu...")
             } else {
