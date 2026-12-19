@@ -88,7 +88,7 @@ object Backend {
         return date to if (hour in 8..19) "day" else "night"
     }
     private fun number(o: JSONObject?, key: String) = o?.optDouble(key, 0.0) ?: 0.0
-    data class Snapshot(val date: String, val shift: String, val scan: Double, val target: Double, val attention: Int, val bottleneck: String, val total: Int, val present: Int, val absent: Int, val otActual: Double, val otOver: Int, val otBelow: Int, val lineCount: Int)
+    data class Snapshot(val date: String, val shift: String, val scan: Double, val target: Double, val attention: Int, val bottleneck: String, val manpowerTotal: Int, val manpowerStandard: Int, val manpowerBalance: Int, val otActual: Double, val otStandard: Double, val otBalance: Double, val otOver: Int, val otBelow: Int, val lineCount: Int)
 
     fun snapshot(c: Context): Snapshot {
         val (date, shift) = dateShift()
@@ -104,7 +104,7 @@ object Backend {
         val mByLine = mutableMapOf<String, JSONObject>(); for (i in 0 until manpower.length()) { val r=manpower.getJSONObject(i); mByLine[r.optString("line_id")]=r }
         val oByLine = mutableMapOf<String, JSONObject>(); for (i in 0 until ot.length()) { val r=ot.getJSONObject(i); oByLine[r.optString("line_id")]=r }
         var scan=0.0; var target=0.0; var attention=0; var bottleneck="—"; var lowest=Double.MAX_VALUE
-        var total=0; var present=0; var standardManpower=0; var otActual=0.0; var otOver=0; var otBelow=0
+        var manpowerTotal=0; var manpowerStandard=0; var otActual=0.0; var otStandard=0.0; var otOver=0; var otBelow=0
         for (i in 0 until lines.length()) {
             val line=lines.getJSONObject(i); val id=line.getString("id"); val name=line.optString("line_name")
             val qty=scanByLine[name.trim().lowercase()] ?: 0.0; scan += qty
@@ -115,16 +115,13 @@ object Backend {
             if(qty==0.0 || rate<0.90) attention++
             if(rate<lowest){lowest=rate;bottleneck=name}
             val m=mByLine[id]
-            if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); standardManpower+=std.toInt(); total+=act.toInt();present+=act.toInt() }
+            if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); manpowerStandard+=std.toInt(); manpowerTotal+=act.toInt() }
             val o=oByLine[id]
-            if(o!=null){ val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5); var std=0.0;var act=0.0;for((k,h) in keys){std+=number(o,"standard_$k")*h;act+=number(o,"actual_$k")*h;otActual+=number(o,"actual_$k")*h};if(act>std)otOver++;if(std>act)otBelow++ }
+            if(o!=null){ val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5); var std=0.0;var act=0.0;for((k,h) in keys){std+=number(o,"standard_$k")*h;act+=number(o,"actual_$k")*h;otStandard+=number(o,"standard_$k")*h;otActual+=number(o,"actual_$k")*h};if(act>std)otOver++;if(std>act)otBelow++ }
         }
         val lineCount=lines.length()
-        val manpowerTotals=mutableListOf<Int>()
-        for(i in 0 until manpower.length()){val m=manpower.getJSONObject(i);manpowerTotals.add((number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support")).toInt())}
-        total=manpowerTotals.sum();present=total
-        total=standardManpower
-        val absent=(standardManpower-present).coerceAtLeast(0)
-        return Snapshot(date,shift,scan,target,attention,bottleneck,total,present,absent,otActual,otOver,otBelow,lineCount)
+        val manpowerBalance=manpowerTotal-manpowerStandard
+        val otBalance=otActual-otStandard
+        return Snapshot(date,shift,scan,target,attention,bottleneck,manpowerTotal,manpowerStandard,manpowerBalance,otActual,otStandard,otBalance,otOver,otBelow,lineCount)
     }
 }
