@@ -743,7 +743,7 @@ function riskRemainingHours(line){
   .sort((a,b)=>Number(b.hour_index||0)-Number(a.hour_index||0));
  const latestRow=rows[0];
  const timeToMinutes=value=>{
-  const m=String(value||'').match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?/);
+  const m=String(value||'').match(/^([0-9]{1,2}):([0-9]{2})(?::[0-9]{2})?/);
   return m?Number(m[1])*60+Number(m[2]):null;
  };
  const anchor=timeToMinutes(latestRow?.hour_end);
