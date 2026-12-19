@@ -736,19 +736,21 @@ function forecastFromErp(line,actual){
 }
 function riskRemainingHours(line){
  const ot=Math.max(0,Number(line.ot_hours||0));
- const date=currentDay?.production_date;
- if(!date)return 0;
- const startHour=currentDay?.shift==='night'?20:8;
- const shiftStart=new Date(date+'T'+String(startHour).padStart(2,'0')+':00:00');
- const shiftEnd=new Date(shiftStart.getTime()+(9+ot)*3600000);
- // Mốc bắt đầu tính phần còn lại là thời điểm kết thúc khung giờ ERP mới nhất,
- // ví dụ bản ghi 04:00-05:00 thì tính từ 05:00.
- const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name));
- const latestRow=rows.slice().sort((a,b)=>new Date(b.hour_end||b.hour_start||0)-new Date(a.hour_end||a.hour_start||0))[0];
- let anchor=latestRow?.hour_end?new Date(latestRow.hour_end):new Date();
- if(!Number.isFinite(anchor.getTime()))anchor=new Date();
- let remaining=Math.max(0,(shiftEnd-anchor)/3600000);
- // OT từ 2,5 giờ trở lên phải trừ 30 phút nghỉ như cách tính mục tiêu sản xuất.
+ // ERP hour_start/hour_end là kiểu TIME, ví dụ "04:00:00", không phải timestamp.
+ // Tính bằng phút trong ngày để tránh Date("05:00:00") không hợp lệ.
+ const rows=erpStageSourceRows
+  .filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name))
+  .sort((a,b)=>Number(b.hour_index||0)-Number(a.hour_index||0));
+ const latestRow=rows[0];
+ const timeToMinutes=value=>{
+  const m=String(value||'').match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?/);
+  return m?Number(m[1])*60+Number(m[2]):null;
+ };
+ const anchor=timeToMinutes(latestRow?.hour_end);
+ if(anchor===null)return 0;
+ const shiftEnd=(currentDay?.shift==='night'?5*60:17*60)+ot*60;
+ let remaining=Math.max(0,(shiftEnd-anchor)/60);
+ // OT từ 2,5 giờ trở lên trừ 30 phút nghỉ như mục tiêu sản xuất.
  if(ot>=2.5)remaining=Math.max(0,remaining-0.5);
  return remaining;
 }
