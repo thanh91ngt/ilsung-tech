@@ -1,0 +1,23 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#102B4C" android:padding="14dp">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+  <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="ILSUNG-TECH · PRODUCTION" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/refresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="↻" android:textColor="#FFFFFF" android:textSize="22sp" android:paddingLeft="10dp" android:paddingRight="5dp"/>
+ </LinearLayout>
+ <TextView android:id="@+id/shiftInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đang tải dữ liệu..." android:textColor="#AFC5DC" android:textSize="12sp" android:paddingBottom="5dp"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="#17395F" android:padding="8dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ĐIỀU HÀNH" android:textColor="#76C5FF" android:textStyle="bold" android:textSize="10sp"/>
+  <TextView android:id="@+id/scanValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Scan —" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/operationDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Target — · Cần chú ý — · Bottleneck —" android:textColor="#D4E2F0" android:textSize="10sp"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="#17395F" android:padding="8dp" android:layout_marginTop="5dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="NHÂN VIÊN" android:textColor="#76C5FF" android:textStyle="bold" android:textSize="10sp"/>
+  <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tổng —" android:textColor="#FFFFFF" android:textSize="21sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Có mặt — · Vắng —" android:textColor="#D4E2F0" android:textSize="10sp"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="#17395F" android:padding="8dp" android:layout_marginTop="5dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TIÊU CHUẨN OT" android:textColor="#76C5FF" android:textStyle="bold" android:textSize="10sp"/>
+  <TextView android:id="@+id/otValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đăng ký —" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/otDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vượt chuẩn — · Dưới chuẩn —" android:textColor="#D4E2F0" android:textSize="10sp"/>
+ </LinearLayout>
+ <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chưa đồng bộ" android:textColor="#AFC5DC" android:textSize="9sp" android:paddingTop="5dp"/>
+</LinearLayout>
