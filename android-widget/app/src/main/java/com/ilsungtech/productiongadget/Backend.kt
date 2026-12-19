@@ -23,8 +23,9 @@ object Backend {
     const val BASE = "https://otptuwchthyjgvokldbm.supabase.co"
     const val ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM"
     // System DNS first; secure DNS-over-HTTPS is used as a fallback.
-    private val googleDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://dns.google/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4")).build() }
-    private val cloudflareDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://cloudflare-dns.com/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1")).build() }
+    // Include IPv4 and IPv6 bootstrap addresses so DoH also works on IPv6-only mobile networks.
+    private val googleDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://dns.google/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4"), InetAddress.getByName("2001:4860:4860::8888"), InetAddress.getByName("2001:4860:4860::8844")).build() }
+    private val cloudflareDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://cloudflare-dns.com/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1"), InetAddress.getByName("2606:4700:4700::1111"), InetAddress.getByName("2606:4700:4700::1001")).build() }
     private val resilientDns = object : Dns {
         override fun lookup(hostname: String): List<InetAddress> {
             try {
