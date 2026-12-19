@@ -15,12 +15,12 @@
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="@drawable/widget_card_green" android:padding="12dp" android:layout_marginTop="7dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="02  /  NHÂN LỰC" android:textColor="#72E6B0" android:textStyle="bold" android:textSize="11sp" android:letterSpacing="0.08"/>
   <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Số lượng  —" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold" android:paddingTop="3dp"/>
-  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tiêu chuẩn —  ·  Balance —" android:textColor="#D6E5F5" android:textSize="12sp" android:paddingTop="7dp"/>
+  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tiêu chuẩn — giờ  ·  Balance — giờ" android:textColor="#D6E5F5" android:textSize="12sp" android:paddingTop="7dp"/>
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="@drawable/widget_card_amber" android:padding="12dp" android:layout_marginTop="7dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="03  /  TIÊU CHUẨN OT" android:textColor="#FFD17A" android:textStyle="bold" android:textSize="11sp" android:letterSpacing="0.08"/>
-  <TextView android:id="@+id/otValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tổng — người-giờ" android:textColor="#FFFFFF" android:textSize="23sp" android:textStyle="bold" android:paddingTop="3dp"/>
-  <TextView android:id="@+id/otDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tiêu chuẩn —  ·  Balance —" android:textColor="#F4E5CE" android:textSize="12sp" android:paddingTop="7dp"/>
+  <TextView android:id="@+id/otValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tổng — giờ" android:textColor="#FFFFFF" android:textSize="23sp" android:textStyle="bold" android:paddingTop="3dp"/>
+  <TextView android:id="@+id/otDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tiêu chuẩn — giờ  ·  Balance — giờ" android:textColor="#F4E5CE" android:textSize="12sp" android:paddingTop="7dp"/>
  </LinearLayout>
  <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đang đồng bộ..." android:textColor="#AFC5DC" android:textSize="10sp" android:paddingTop="7dp"/>
 </LinearLayout>
