@@ -50,14 +50,14 @@ class ProductionWidgetProvider : AppWidgetProvider() {
                 v.setTextViewText(R.id.scanValue,"SCAN  ${fmt(data.scan)} / ${fmt(data.target)}")
                 v.setProgressBar(R.id.scanProgress,100,progress,false)
                 v.setTextViewText(R.id.operationDetail,"Đạt mục tiêu ${progress}%  ·  Cần chú ý ${data.attention} Line  ·  Nút thắt ${data.bottleneck}")
-                v.setTextViewText(R.id.manpowerValue,"Định biên  ${data.total}")
-                val manpowerDiff = data.present - data.total
-                val manpowerText = if(manpowerDiff < 0) "Thực tế ${data.present}  ·  Thiếu ${-manpowerDiff}" else if(manpowerDiff > 0) "Thực tế ${data.present}  ·  Dư +${manpowerDiff}" else "Thực tế ${data.present}  ·  Đủ định biên"
-                v.setTextViewText(R.id.manpowerDetail,manpowerText)
-                v.setTextColor(R.id.manpowerDetail, if(manpowerDiff < 0) android.graphics.Color.rgb(255,125,125) else android.graphics.Color.rgb(112,230,176))
-                v.setTextViewText(R.id.otValue,"Đăng ký  ${fmt(data.otActual)} người-giờ")
-                v.setTextViewText(R.id.otDetail,"Vượt chuẩn ${data.otOver} Line  ·  Dưới chuẩn ${data.otBelow} Line")
-                v.setTextColor(R.id.otDetail, if(data.otOver > 0 || data.otBelow > 0) android.graphics.Color.rgb(255,209,122) else android.graphics.Color.rgb(214,229,245))
+                v.setTextViewText(R.id.manpowerValue,"Số lượng  ${fmt(data.manpowerTotal.toDouble())}")
+                val manpowerBalanceText = if(data.manpowerBalance > 0) "+${data.manpowerBalance} (Dư)" else if(data.manpowerBalance < 0) "${data.manpowerBalance} (Thiếu)" else "0 (Cân bằng)"
+                v.setTextViewText(R.id.manpowerDetail,"Tiêu chuẩn ${fmt(data.manpowerStandard.toDouble())}  ·  Balance $manpowerBalanceText")
+                v.setTextColor(R.id.manpowerDetail, if(data.manpowerBalance < 0) android.graphics.Color.rgb(255,125,125) else if(data.manpowerBalance > 0) android.graphics.Color.rgb(255,209,122) else android.graphics.Color.rgb(112,230,176))
+                v.setTextViewText(R.id.otValue,"Tổng  ${fmt(data.otActual)} người-giờ")
+                val otBalanceText = if(data.otBalance > 0.0001) "+${fmt(data.otBalance)} (Vượt)" else if(data.otBalance < -0.0001) "${fmt(data.otBalance)} (Còn thiếu)" else "0 (Cân bằng)"
+                v.setTextViewText(R.id.otDetail,"Tiêu chuẩn ${fmt(data.otStandard)}  ·  Balance $otBalanceText")
+                v.setTextColor(R.id.otDetail, if(data.otBalance > 0.0001) android.graphics.Color.rgb(255,125,125) else if(data.otBalance < -0.0001) android.graphics.Color.rgb(112,230,176) else android.graphics.Color.rgb(214,229,245))
                 v.setTextViewText(R.id.status,"Cập nhật: ${java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(java.util.Date())} · Chạm ↻ để làm mới")
             }
             manager.updateAppWidget(id,v)
