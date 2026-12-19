@@ -48,9 +48,6 @@ class ProductionWidgetProvider : AppWidgetProvider() {
                 val progress = if(data.target > 0) ((data.scan / data.target) * 100).toInt().coerceIn(0, 100) else 0
                 v.setTextViewText(R.id.scanValue,"SCAN  ${fmt(data.scan)} / ${fmt(data.target)}")
                 v.setProgressBar(R.id.scanProgress,100,progress,false)
-                v.setInt(R.id.scanProgress,"setProgressTintList",android.content.res.ColorStateList.valueOf(
-                    if(progress >= 90) android.graphics.Color.rgb(57,217,138) else if(progress >= 70) android.graphics.Color.rgb(255,190,75) else android.graphics.Color.rgb(255,100,100)
-                ))
                 v.setTextViewText(R.id.operationDetail,"Đạt mục tiêu ${progress}%  ·  Cần chú ý ${data.attention} Line  ·  Nút thắt ${data.bottleneck}")
                 v.setTextViewText(R.id.manpowerValue,"Định biên  ${data.total}")
                 val manpowerDiff = data.present - data.total
