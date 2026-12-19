@@ -48,10 +48,11 @@ jobs:
         run: |
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          cp "$APK" production-gadget.apk
           if ! gh release view production-gadget-latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create production-gadget-latest "$APK" --repo "${{ github.repository }}" --title "Production Gadget for Android" --notes "Latest automatically built Android install package." --prerelease
+            gh release create production-gadget-latest "production-gadget.apk" --repo "${{ github.repository }}" --title "Production Gadget for Android" --notes "Latest automatically built Android install package." --prerelease
           else
-            gh release upload production-gadget-latest "$APK" --repo "${{ github.repository }}" --clobber
+            gh release upload production-gadget-latest "production-gadget.apk" --repo "${{ github.repository }}" --clobber
           fi
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
