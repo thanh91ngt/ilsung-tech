@@ -1,5 +1,9 @@
 name: Build Production Gadget APK
 
+concurrency:
+  group: production-gadget-android-build
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
