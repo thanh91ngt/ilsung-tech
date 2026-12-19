@@ -11,8 +11,8 @@
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="#17395F" android:padding="8dp" android:layout_marginTop="5dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="NHÂN VIÊN" android:textColor="#76C5FF" android:textStyle="bold" android:textSize="10sp"/>
-  <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tổng —" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Có mặt — · Vắng —" android:textColor="#D4E2F0" android:textSize="10sp"/>
+  <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Chuẩn —" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Thực tế — · Thiếu —" android:textColor="#D4E2F0" android:textSize="10sp"/>
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="#17395F" android:padding="8dp" android:layout_marginTop="5dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TIÊU CHUẨN OT" android:textColor="#76C5FF" android:textStyle="bold" android:textSize="10sp"/>
