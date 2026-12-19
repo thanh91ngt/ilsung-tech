@@ -157,15 +157,13 @@ object Backend {
             if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); manpowerStandard+=std.toInt(); manpowerTotal+=act.toInt() }
             val o=oByLine[id]
             if(o!=null){
-                // OT is measured in hours per Line: each duration bucket
-                // contributes once when its count is greater than zero,
-                // regardless of how many employees are registered in that bucket.
+                // Match the web app: registered people in each OT bucket multiplied by its duration.
                 val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5)
                 var stdHours=0.0
                 var actualHours=0.0
                 for((k,h) in keys){
-                    if(number(o,"standard_$k")>0.0) stdHours+=h
-                    if(number(o,"actual_$k")>0.0) actualHours+=h
+                    stdHours += number(o,"standard_$k") * h
+                    actualHours += number(o,"actual_$k") * h
                 }
                 otStandard+=stdHours
                 otActual+=actualHours
