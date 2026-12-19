@@ -6,6 +6,7 @@
   <EditText android:id="@+id/username" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="text"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mật khẩu" android:textColor="#19334F" android:paddingTop="12dp"/>
   <EditText android:id="@+id/password" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textPassword"/>
+  <Button android:id="@+id/updateButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kiểm tra cập nhật" android:layout_marginTop="12dp"/>
   <Button android:id="@+id/loginButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đăng nhập" android:layout_marginTop="20dp"/>
   <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B42318" android:paddingTop="12dp"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sử dụng đúng tài khoản Production Performance. Quyền truy cập được kiểm tra trực tiếp trên Supabase." android:textColor="#60758A" android:textSize="12sp" android:paddingTop="24dp"/>
