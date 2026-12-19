@@ -25,12 +25,23 @@ object Backend {
     // System DNS first; secure DNS-over-HTTPS is used as a fallback.
     private val googleDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://dns.google/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4")).build() }
     private val cloudflareDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://cloudflare-dns.com/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1")).build() }
-    private val resilientDns = object : Dns {\n        override fun lookup(hostname: String): List<InetAddress> {
-        try { Dns.SYSTEM.lookup(hostname) } catch (systemError: IOException) {
-            try { googleDoh.lookup(hostname) } catch (googleError: IOException) {
-                try { cloudflareDoh.lookup(hostname) } catch (cloudflareError: IOException) {
-                    val failure = java.net.UnknownHostException("DNS lookup failed for " + hostname)
-                    failure.addSuppressed(systemError); failure.addSuppressed(googleError); failure.addSuppressed(cloudflareError); throw failure
+    private val resilientDns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            try {
+                return Dns.SYSTEM.lookup(hostname)
+            } catch (systemError: IOException) {
+                try {
+                    return googleDoh.lookup(hostname)
+                } catch (googleError: IOException) {
+                    try {
+                        return cloudflareDoh.lookup(hostname)
+                    } catch (cloudflareError: IOException) {
+                        val failure = java.net.UnknownHostException("DNS lookup failed for " + hostname)
+                        failure.addSuppressed(systemError)
+                        failure.addSuppressed(googleError)
+                        failure.addSuppressed(cloudflareError)
+                        throw failure
+                    }
                 }
             }
         }
