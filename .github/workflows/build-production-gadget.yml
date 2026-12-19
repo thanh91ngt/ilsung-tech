@@ -2,7 +2,7 @@ name: Build Production Gadget APK
 
 concurrency:
   group: production-gadget-android-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
