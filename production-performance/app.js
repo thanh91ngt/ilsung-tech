@@ -287,13 +287,14 @@ async function loadDay(){
    stageActuals:stageMap.get(x.id)||{}
   }));
   lines.forEach(applyCheckpointStageSources);
+  await loadErpStageSources();
   render();
   await loadResourcePanels();
   msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
   await loadIssues();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();refreshCheckpointEditability();
  }catch(e){msg('Lỗi tải: '+e.message)}
 }
-async function saveAll(){try{if(isTabLocked('input'))throw Error('Dữ liệu đang khóa. Nhấn Sửa dữ liệu trước khi lưu.');const names=lines.map(l=>String(l.line_name||'').trim().toLowerCase());if(lines.some(l=>!String(l.line_name||'').trim()))throw new Error('Tên Line không được để trống.');if(new Set(names).size!==names.length)throw new Error('Tên Line bị trùng. Vui lòng kiểm tra trước khi lưu.');if(lines.some(l=>Number(l.uph)<0||Number(l.ot_hours)<0||l.checkpoints.some(c=>Number(c.machine_press)<0||Number(c.scan)<0)))throw new Error('UPH, OT, Máy ép và Scan không được âm.');if(!currentDay)currentDay=await ensureDay();for(let i=0;i<lines.length;i++){let l=lines[i];let row={id:l.dbid};if(isAdminUser){let payload={day_id:currentDay.id,line_name:l.line_name,model:l.model,uph:l.uph,meal_minutes:l.meal_minutes,ot_hours:l.ot_hours,sort_order:i};let query=l.dbid?sb.from('perf_lines').update(payload).eq('id',l.dbid):sb.from('perf_lines').upsert(payload,{onConflict:'day_id,line_name'});let result=await query.select().single();if(result.error)throw result.error;row=result.data;l.dbid=row.id}else if(!l.dbid){throw new Error('User không được tự tạo Line. Vui lòng liên hệ Admin để được cấp Line.');}for(let cp=0;cp<3;cp++){const checkpoint=l.checkpoints[cp]||{};if(isCheckpointLocked(l,cp))continue;if(Number(checkpoint.machine_press||0)===0&&Number(checkpoint.scan||0)===0)continue;const savedAt=new Date().toISOString();let r=await sb.from('perf_checkpoints').upsert({line_id:row.id,checkpoint:checkpoints[cp],target:target(cp,l),machine_press:checkpoint.machine_press,scan:checkpoint.scan,saved_at:savedAt},{onConflict:'line_id,checkpoint'});if(r.error)throw r.error;checkpoint.saved_at=savedAt}for(const stage of productionStages){if(stage==='Scan')continue;const value=l.stageActuals?.[stage];if(value===null||value===undefined||value===''){const sr=await sb.from('perf_stage_actuals').delete().eq('line_id',row.id).eq('stage_name',stage);if(sr.error)throw sr.error}else{const sr=await sb.from('perf_stage_actuals').upsert({line_id:row.id,stage_name:stage,actual_qty:Math.max(0,Math.floor(Number(value)||0))},{onConflict:'line_id,stage_name'});if(sr.error)throw sr.error}}}if(pendingReplaceIds.length){let keep=new Set(lines.map(l=>l.dbid).filter(Boolean));for(const staleId of pendingReplaceIds){if(!keep.has(staleId)){let {error:deleteError}=await sb.from('perf_lines').delete().eq('id',staleId);if(deleteError)throw deleteError}}pendingReplaceIds=[]}msg('Đã lưu thành công '+lines.length+' Line.');await loadDay();setTabLocked('input',true);showSaveToast('Đã lưu hoàn thành dữ liệu sản xuất.')}catch(e){msg('Lỗi lưu: '+e.message)}}
+async function saveAll(){try{if(isTabLocked('input'))throw Error('Dữ liệu đang khóa. Nhấn Sửa dữ liệu trước khi lưu.');const names=lines.map(l=>String(l.line_name||'').trim().toLowerCase());if(lines.some(l=>!String(l.line_name||'').trim()))throw new Error('Tên Line không được để trống.');if(new Set(names).size!==names.length)throw new Error('Tên Line bị trùng. Vui lòng kiểm tra trước khi lưu.');if(lines.some(l=>Number(l.uph)<0||Number(l.ot_hours)<0||l.checkpoints.some(c=>Number(c.machine_press)<0||Number(c.scan)<0)))throw new Error('UPH, OT, Máy ép và Scan không được âm.');if(!currentDay)currentDay=await ensureDay();for(let i=0;i<lines.length;i++){let l=lines[i];let row={id:l.dbid};if(isAdminUser){let payload={day_id:currentDay.id,line_name:l.line_name,model:l.model,uph:l.uph,meal_minutes:l.meal_minutes,ot_hours:l.ot_hours,sort_order:i};let query=l.dbid?sb.from('perf_lines').update(payload).eq('id',l.dbid):sb.from('perf_lines').upsert(payload,{onConflict:'day_id,line_name'});let result=await query.select().single();if(result.error)throw result.error;row=result.data;l.dbid=row.id}else if(!l.dbid){throw new Error('User không được tự tạo Line. Vui lòng liên hệ Admin để được cấp Line.');}for(let cp=0;cp<3;cp++){const checkpoint=l.checkpoints[cp]||{};if(isCheckpointLocked(l,cp))continue;if(Number(checkpoint.machine_press||0)===0&&Number(checkpoint.scan||0)===0)continue;const savedAt=new Date().toISOString();let r=await sb.from('perf_checkpoints').upsert({line_id:row.id,checkpoint:checkpoints[cp],target:target(cp,l),machine_press:checkpoint.machine_press,scan:checkpoint.scan,saved_at:savedAt},{onConflict:'line_id,checkpoint'});if(r.error)throw r.error;checkpoint.saved_at=savedAt}for(const stage of productionStages){if(['Input','Scan'].includes(stage))continue;const value=l.stageActuals?.[stage];if(value===null||value===undefined||value===''){const sr=await sb.from('perf_stage_actuals').delete().eq('line_id',row.id).eq('stage_name',stage);if(sr.error)throw sr.error}else{const sr=await sb.from('perf_stage_actuals').upsert({line_id:row.id,stage_name:stage,actual_qty:Math.max(0,Math.floor(Number(value)||0))},{onConflict:'line_id,stage_name'});if(sr.error)throw sr.error}}}if(pendingReplaceIds.length){let keep=new Set(lines.map(l=>l.dbid).filter(Boolean));for(const staleId of pendingReplaceIds){if(!keep.has(staleId)){let {error:deleteError}=await sb.from('perf_lines').delete().eq('id',staleId);if(deleteError)throw deleteError}}pendingReplaceIds=[]}msg('Đã lưu thành công '+lines.length+' Line.');await loadDay();setTabLocked('input',true);showSaveToast('Đã lưu hoàn thành dữ liệu sản xuất.')}catch(e){msg('Lỗi lưu: '+e.message)}}
 async function copyPrevious(){try{let d=new Date($('prodDate').value+'T12:00:00');d.setDate(d.getDate()-1);let prev=d.toLocaleDateString('en-CA');let {data:day,error}=await sb.from('perf_days').select('id').eq('production_date',prev).eq('shift',$('shift').value).maybeSingle();if(error)throw error;if(!day){msg('Không tìm thấy dữ liệu ngày '+prev);return}let {data:ls,error:e}=await sb.from('perf_lines').select('*').eq('day_id',day.id).order('sort_order');if(e)throw e;if(!confirm('Lấy ngày cũ sẽ thay thế danh sách Line hiện tại của ngày/ca đang chọn khi bạn nhấn Lưu dữ liệu. Nếu chưa lưu, dữ liệu cũ vẫn được giữ nguyên. Bạn có muốn tiếp tục?'))return;let targetDay=await ensureDay();let {data:existing,error:existingError}=await sb.from('perf_lines').select('id').eq('day_id',targetDay.id);if(existingError)throw existingError;pendingReplaceIds=(existing||[]).map(x=>x.id);currentDay=targetDay;lines=(ls||[]).map(x=>makeLine({line_name:x.line_name,model:x.model,uph:x.uph,meal_minutes:x.meal_minutes,ot_hours:0}));render();msg(`Đã nạp ${lines.length} Line từ ${prev}. Dữ liệu ngày đích chưa bị xóa; nhấn Lưu dữ liệu để thay thế.`)}catch(e){msg('Lỗi lấy ngày cũ: '+e.message)}}
 async function loadHistory(){try{const from=$('historyFrom').value,to=$('historyTo').value;if(!from||!to||from>to){$('historyStatus').textContent='Vui lòng chọn khoảng ngày hợp lệ.';return} $('historyStatus').textContent='Đang tải lịch sử...';const {data:days,error}=await sb.from('perf_days').select('id,production_date,shift,created_at,updated_at').gte('production_date',from).lte('production_date',to).order('production_date',{ascending:false}).order('shift');if(error)throw error;const ids=(days||[]).map(d=>d.id);let counts={};if(ids.length){const {data:ls,error:e}=await sb.from('perf_lines').select('day_id').in('day_id',ids);if(e)throw e;(ls||[]).forEach(l=>counts[l.day_id]=(counts[l.day_id]||0)+1)}$('historyRows').innerHTML=(days||[]).length?(days||[]).map(d=>'<tr><td>'+esc(d.production_date)+'</td><td>'+(d.shift==='day'?'Ca ngày':'Ca đêm')+'</td><td>'+Number(counts[d.id]||0)+'</td><td>'+esc(d.created_at?new Date(d.created_at).toLocaleString('vi-VN'):'—')+'</td><td><button class="secondary" data-open-history="'+esc(d.production_date)+'" data-shift-history="'+d.shift+'">Mở ngày</button></td></tr>').join(''):'<tr><td colspan="5" class="muted">Không có dữ liệu trong khoảng ngày đã chọn.</td></tr>';document.querySelectorAll('[data-open-history]').forEach(b=>b.onclick=async()=>{$('prodDate').value=b.dataset.openHistory;$('shift').value=b.dataset.shiftHistory;await loadDay();window.scrollTo({top:0,behavior:'smooth'})});$('historyStatus').textContent='Đã tìm thấy '+(days||[]).length+' ngày/ca.'}catch(e){$('historyStatus').textContent='Lỗi tải lịch sử: '+e.message}}
 function exportCurrentCsv(){if(!lines.length){$('dayStatus').textContent='Không có Line để xuất.';return}const rows=[['Ngày','Ca','Line','Model','UPH','Ăn (phút)','OT (giờ)','Mốc','Target','Máy ép','% Máy ép','Scan','% Scan']];lines.forEach(l=>checkpoints.forEach((k,i)=>{const c=l.checkpoints[i],t=target(i,l);rows.push([$('prodDate').value,$('shift').value,l.line_name,l.model,l.uph,l.meal_minutes,l.ot_hours,k,t,c.machine_press,pct(c.machine_press,t).toFixed(1),c.scan,pct(c.scan,t).toFixed(1)])}));const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='Production_'+$('prodDate').value+'_'+$('shift').value+'.csv';a.click();URL.revokeObjectURL(url)}
@@ -493,21 +494,50 @@ function latestCheckpointValue(line,field){
  }
  return 0;
 }
+let erpStageSourceRows=[];
+let erpStageSourceStatus='Chưa tải dữ liệu ERP cho ngày/ca hiện tại.';
+function normalizeStageMatch(value){
+ return String(value||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ');
+}
+async function loadErpStageSources(){
+ if(!currentDay){erpStageSourceRows=[];erpStageSourceStatus='Chưa chọn ngày/ca.';return}
+ erpStageSourceStatus='Đang tải Input/Output từ ERP...';
+ const {data,error}=await sb.from('perf_erp_hourly_output')
+  .select('production_date,shift,team,line_name,model,input_qty,output_qty,synced_at')
+  .eq('production_date',currentDay.production_date).eq('shift',currentDay.shift);
+ if(error){erpStageSourceRows=[];erpStageSourceStatus='Không tải được dữ liệu ERP: '+error.message;return}
+ erpStageSourceRows=data||[];
+ const latest=erpStageSourceRows.reduce((v,r)=>Math.max(v,r.synced_at?new Date(r.synced_at).getTime():0),0);
+ erpStageSourceStatus=erpStageSourceRows.length
+  ? 'Nguồn Input/Scan: ERP OUTPUT · '+erpStageSourceRows.length+' bản ghi · đồng bộ '+(latest?new Date(latest).toLocaleString('vi-VN'):'')
+  : 'ERP OUTPUT chưa có dữ liệu cho ngày/ca đang mở.';
+}
+function applyErpStageSources(line){
+ if(!line.stageActuals)line.stageActuals={};
+ const lineKey=normalizeStageMatch(line.line_name);
+ // ERP lưu Model dưới dạng mã nội bộ, còn tab Nhập liệu có thể hiển thị tên Model.
+ // Ghép theo Line và cộng tất cả Model/Team/khung giờ để không làm mất dữ liệu.
+ const matched=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===lineKey);
+ if(!matched.length){
+  line.stageActuals['Input']=null;
+  line.stageActuals['Scan']=null;
+  return;
+ }
+ line.stageActuals['Input']=matched.reduce((sum,r)=>sum+Number(r.input_qty||0),0);
+ // Scan trong công đoạn lấy từ Output ERP, không còn đọc checkpoint Scan ở tab Nhập liệu.
+ line.stageActuals['Scan']=matched.reduce((sum,r)=>sum+Number(r.output_qty||0),0);
+}
 function applyCheckpointStageSources(line){
  if(!line.stageActuals)line.stageActuals={};
  const press=latestCheckpointValue(line,'machine_press');
- const scan=latestCheckpointValue(line,'scan');
- // Sản lượng Ép tại tab Nhập liệu chỉ đồng bộ vào Assy Press V3 (Cuối chuyền).
- // Assy Press V3 (Đầu chuyền) và Test DMC là hai công đoạn độc lập, nhập riêng.
+ // Chỉ Assy Press V3 (Cuối chuyền) còn lấy từ Máy ép tại tab Nhập liệu.
  line.stageActuals['Assy Press V3 (Cuối chuyền)']=press||null;
- // Scan là công đoạn độc lập sau Test Vision.
- line.stageActuals['Scan']=scan||null;
 }
 function renderStagePanel(){
- lines.forEach(applyCheckpointStageSources);
+ lines.forEach(line=>{applyCheckpointStageSources(line);applyErpStageSources(line)});
  $('stageRows').innerHTML=lines.map(l=>'<tr><td>'+esc(l.line_name)+'</td>'+productionStages.map(s=>{
-  const derived=['Assy Press V3 (Cuối chuyền)','Scan'].includes(s);
-  const source=derived?' readonly title="Tự lấy từ dữ liệu Ép/Scan tại tab Nhập liệu"':'';
+  const derived=['Input','Assy Press V3 (Cuối chuyền)','Scan'].includes(s);
+  const source=derived?' readonly title="'+(s==='Input'?'Tự lấy Input ERP':s==='Scan'?'Tự lấy Output ERP':'Tự lấy Máy ép tại tab Nhập liệu')+'"':'';
   return '<td><input type="number" min="0" step="1" data-stage="'+esc(s)+'" data-line="'+esc(l.id)+'" value="'+(l.stageActuals[s]??'')+'" placeholder="—"'+source+'></td>';
  }).join('')+'</tr>').join('')||'<tr><td colspan="10">Chưa có Line.</td></tr>';
  $('stageRows').querySelectorAll('[data-stage]:not([readonly])').forEach(el=>el.addEventListener('change',e=>{
@@ -538,9 +568,9 @@ async function saveStageActuals(){
   if(button)button.disabled=true;
   for(const line of lines){
    if(!line.dbid)throw Error('Line '+line.line_name+' chưa có ID dữ liệu. Hãy lưu cấu hình Line trước.');
-   applyCheckpointStageSources(line);
+   applyCheckpointStageSources(line);applyErpStageSources(line);
    for(const stage of productionStages){
-    if(stage==='Scan')continue; // Scan is derived from checkpoints and is not an allowed perf_stage_actuals stage_name.
+    if(['Input','Scan'].includes(stage))continue; // Input và Scan lấy trực tiếp từ ERP OUTPUT, không lưu thành dữ liệu nhập tay.
     const raw=line.stageActuals?.[stage];
     if(raw===null||raw===undefined||raw===''){
      const {error}=await sb.from('perf_stage_actuals').delete().eq('line_id',line.dbid).eq('stage_name',stage);
@@ -551,7 +581,7 @@ async function saveStageActuals(){
     }
    }
   }
-  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3 (Cuối chuyền); Assy Press V3 (Đầu chuyền) và Test DMC nhập độc lập; Scan tự đồng bộ sau Test Vision.';
+  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3 (Cuối chuyền); Assy Press V3 (Đầu chuyền) và Test DMC nhập độc lập; Input và Scan lấy trực tiếp từ ERP OUTPUT; không lưu đè bằng dữ liệu Nhập liệu.';
   renderStageFlow();updateProductionManager();updateProductionRecovery();setTabLocked('stages',true);
  }catch(e){if(status)status.textContent='Lỗi lưu công đoạn: '+e.message;msg('Lỗi lưu công đoạn: '+e.message)}
  finally{if(button)button.disabled=isTabLocked('stages')||isViewerUser}
@@ -564,7 +594,7 @@ function renderStageFlow(){
  $('stageFlowRows').innerHTML=records.length?records.map(r=>'<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+(r.gap>0?'Kiểm tra Pending trước '+esc(r.downstream):r.gap<0?'Đầu ra vượt đầu vào':'Cân bằng')+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Cần nhập sản lượng của ít nhất hai công đoạn liền kề trên cùng Line.</td></tr>';
   applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
  $('stageFlowKpis').innerHTML='<div class="kpi">Cặp công đoạn cần kiểm tra Pending<b class="negative">'+buildup.length+'</b><span class="muted">Đầu vào lớn hơn đầu ra – cần kiểm tra Pending</span></div><div class="kpi">Chênh lệch Pending lớn nhất<b class="negative">'+fmt(buildup[0]?.gap||0)+'</b><span class="muted">'+(buildup[0]?esc(buildup[0].line)+' · '+esc(buildup[0].downstream):'Chưa có dữ liệu')+'</span></div><div class="kpi">Cặp có đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Cần kiểm tra tồn bán thành phẩm</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
- $('stageStatus').textContent='Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
+ $('stageStatus').textContent=erpStageSourceStatus+' Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
 }
 
 function updateProductionManager(){
