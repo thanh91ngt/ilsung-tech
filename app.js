@@ -584,7 +584,7 @@ async function saveStageActuals(){
     }
    }
   }
-  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3 (Cuối chuyền); Assy Press V3 (Đầu chuyền) và Test DMC nhập độc lập; Scan tự đồng bộ sau Test Vision.';
+  if(status)status.textContent='Đã lưu sản lượng công đoạn cho '+lines.length+' Line ('+currentDay.production_date+' · '+(currentDay.shift==='day'?'Ca ngày':'Ca đêm')+'). Ép tự đồng bộ Assy Press V3 (Cuối chuyền); Assy Press V3 (Đầu chuyền) và Test DMC nhập độc lập; Input và Scan lấy trực tiếp từ ERP OUTPUT; không lưu đè bằng dữ liệu Nhập liệu.';
   renderStageFlow();updateProductionManager();updateProductionRecovery();setTabLocked('stages',true);
  }catch(e){if(status)status.textContent='Lỗi lưu công đoạn: '+e.message;msg('Lỗi lưu công đoạn: '+e.message)}
  finally{if(button)button.disabled=isTabLocked('stages')||isViewerUser}
