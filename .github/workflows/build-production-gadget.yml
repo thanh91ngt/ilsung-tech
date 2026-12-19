@@ -36,26 +36,48 @@ jobs:
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Verify permanent signing configuration
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || (echo "Missing GitHub Actions secret: ANDROID_KEYSTORE_BASE64" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing GitHub Actions secret: ANDROID_KEYSTORE_PASSWORD" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing GitHub Actions secret: ANDROID_KEY_ALIAS" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing GitHub Actions secret: ANDROID_KEY_PASSWORD" && exit 1)
+          echo "$KEYSTORE_B64" | base64 --decode > /tmp/production-gadget-release.jks
+          test -s /tmp/production-gadget-release.jks
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Publish latest installable APK
+      - name: Build permanently signed release APK
+        env:
+          ANDROID_KEYSTORE_PATH: /tmp/production-gadget-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease
+      - name: Verify APK signature and package
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -E "package:|sdkVersion:|targetSdkVersion:"
+          cp "$APK" production-gadget.apk
+      - name: Publish latest signed APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          cp "$APK" production-gadget.apk
           if ! gh release view production-gadget-latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            gh release create production-gadget-latest "production-gadget.apk" --repo "${{ github.repository }}" --title "Production Gadget for Android" --notes "Latest automatically built Android install package." --prerelease
+            gh release create production-gadget-latest production-gadget.apk --repo "${{ github.repository }}" --title "Production Gadget for Android" --notes "Latest permanently signed Android install package." --prerelease
           else
-            gh release upload production-gadget-latest "production-gadget.apk" --repo "${{ github.repository }}" --clobber
+            gh release upload production-gadget-latest production-gadget.apk --repo "${{ github.repository }}" --clobber
           fi
-      - name: Upload APK as workflow artifact
+      - name: Upload signed APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: production-gadget-apk
-          path: android-widget/app/build/outputs/apk/debug/app-debug.apk
+          name: production-gadget-signed-apk
+          path: android-widget/production-gadget.apk
