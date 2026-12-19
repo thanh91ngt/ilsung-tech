@@ -597,10 +597,32 @@ function renderStageFlow(){
  $('stageStatus').textContent=erpStageSourceStatus+' Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
 }
 
+function latestEligibleCheckpointIndex(){
+ const now=new Date();
+ const selectedDate=currentDay?.production_date||$('prodDate')?.value;
+ const selectedShift=currentDay?.shift||$('shift')?.value;
+ if(!selectedDate)return 2;
+ const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+ // Với ca đã kết thúc: dùng mốc cuối; ca tương lai: chưa có checkpoint hợp lệ.
+ if(selectedDate<today)return 2;
+ if(selectedDate>today)return -1;
+ const isNight=selectedShift==='night';
+ const startHour=isNight?20:8;
+ const elapsed=((now.getHours()-startHour+24)%24)+now.getMinutes()/60;
+ if(isNight&&now.getHours()>=8&&now.getHours()<20)return 2;
+ if(!isNight&&now.getHours()<8)return -1;
+ const checkpointHours=isNight?[23,2,4]:[11,14,16];
+ let eligible=-1;
+ checkpointHours.forEach((hour,index)=>{
+  const offset=isNight?(hour>=20?hour-20:hour+4):hour-8;
+  if(elapsed>=offset)eligible=index;
+ });
+ return eligible;
+}
 function updateProductionManager(){
  const rows=lines.map(l=>{
-  let chosen=null,cp=2;
-  for(let i=2;i>=0;i--){const c=l.checkpoints[i];if(Number(c?.machine_press||0)>0){chosen=c;break;}}
+  let chosen=null,cp=latestEligibleCheckpointIndex();
+  for(let i=cp;i>=0;i--){const c=l.checkpoints[i];if(Number(c?.machine_press||0)>0){chosen=c;cp=i;break;}}
   const scanValue=erpOutputForLine(l.line_name);
   const targetValue=Number(target(2,l)||0),press=chosen?Number(chosen.machine_press||0):0,scan=Number(scanValue||0);
   const attainment=targetValue>0?scan/targetValue*100:0,gap=press-scan;
