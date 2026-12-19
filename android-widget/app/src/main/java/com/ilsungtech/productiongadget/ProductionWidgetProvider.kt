@@ -26,7 +26,7 @@ class ProductionWidgetProvider : AppWidgetProvider() {
         fun enqueue(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork("widget-refresh", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().build())
         }
-        fun render(context: Context, manager: AppWidgetManager, id: Int, data: Backend.Snapshot?) {
+        fun render(context: Context, manager: AppWidgetManager, id: Int, data: Backend.Snapshot?, error: String? = null) {
             val minWidth=manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,180)
             val layout=when { minWidth < 240 -> R.layout.widget_production_small; minWidth >= 320 -> R.layout.widget_production_large; else -> R.layout.widget_production }
             val v=RemoteViews(context.packageName,layout)
@@ -43,7 +43,7 @@ class ProductionWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.otValue,tabIntent("otstandard",13))
             v.setOnClickPendingIntent(R.id.refresh,refresh)
             if(data==null) {
-                v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Chưa tải được dữ liệu · Chạm ↻ để thử lại")
+                v.setTextViewText(R.id.status, error?.let { "Lỗi: ${it.take(150)}" } ?: if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Chưa tải được dữ liệu · Chạm ↻ để thử lại")
             } else {
                 v.setTextViewText(R.id.shiftInfo,"${data.date} · ${if(data.shift=="day") "Ca ngày" else "Ca đêm"}")
                 val progress = if(data.target > 0) ((data.scan / data.target) * 100).toInt().coerceIn(0, 100) else 0
