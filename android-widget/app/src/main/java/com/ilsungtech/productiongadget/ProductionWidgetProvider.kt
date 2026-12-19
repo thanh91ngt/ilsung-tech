@@ -1,0 +1,49 @@
+package com.ilsungtech.productiongadget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.widget.RemoteViews
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+
+class ProductionWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { id -> render(context, manager, id, null) }
+        enqueue(context)
+    }
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_REFRESH) enqueue(context)
+    }
+    companion object {
+        const val ACTION_REFRESH="com.ilsungtech.productiongadget.REFRESH"
+        fun enqueue(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork("widget-refresh", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().build())
+        }
+        fun render(context: Context, manager: AppWidgetManager, id: Int, data: Backend.Snapshot?) {
+            val v=RemoteViews(context.packageName,R.layout.widget_production)
+            val open=PendingIntent.getActivity(context,0,Intent(context,LoginActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val refresh=PendingIntent.getBroadcast(context,1,Intent(context,ProductionWidgetProvider::class.java).setAction(ACTION_REFRESH),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            v.setOnClickPendingIntent(R.id.shiftInfo,open); v.setOnClickPendingIntent(R.id.scanValue,open); v.setOnClickPendingIntent(R.id.manpowerValue,open); v.setOnClickPendingIntent(R.id.otValue,open); v.setOnClickPendingIntent(R.id.refresh,refresh)
+            if(data==null) {
+                v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Đang cập nhật dữ liệu...")
+            } else {
+                v.setTextViewText(R.id.shiftInfo,"${data.date} · ${if(data.shift=="day") "Ca ngày" else "Ca đêm"}")
+                v.setTextViewText(R.id.scanValue,"Scan ${fmt(data.scan)} / ${fmt(data.target)}")
+                v.setTextViewText(R.id.operationDetail,"Target ${if(data.target>0) "%.0f".format(data.scan/data.target*100) else "—"}% · Cần chú ý ${data.attention} Line · Bottleneck ${data.bottleneck}")
+                v.setTextViewText(R.id.manpowerValue,"Tổng ${data.total}")
+                v.setTextViewText(R.id.manpowerDetail,"Có mặt ${data.present} · Vắng ${data.absent}*")
+                v.setTextViewText(R.id.otValue,"Đăng ký ${fmt(data.otActual)} người-giờ")
+                v.setTextViewText(R.id.otDetail,"Vượt chuẩn ${data.otOver} Line · Dưới chuẩn ${data.otBelow} Line")
+                v.setTextViewText(R.id.status,"Cập nhật: ${java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(java.util.Date())} · Chạm ↻ để làm mới")
+            }
+            manager.updateAppWidget(id,v)
+        }
+        private fun fmt(n: Double)=java.text.DecimalFormat("#,##0.#").format(n)
+    }
+}
