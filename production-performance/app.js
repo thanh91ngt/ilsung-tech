@@ -591,9 +591,17 @@ function renderStageFlow(){
  lines.forEach(l=>{const a=analyzeStages(l);a.pairs.forEach(p=>records.push({line:l.line_name,...p}))});
  records.sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)||b.gap-a.gap);
  const buildup=records.filter(r=>r.gap>0),starve=records.filter(r=>r.gap<0);
- $('stageFlowRows').innerHTML=records.length?records.map(r=>'<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+(r.gap>0?'Kiểm tra Pending trước '+esc(r.downstream):r.gap<0?'Đầu ra vượt đầu vào':'Cân bằng')+'</td></tr>').join(''):'<tr><td colspan="7" class="muted">Cần nhập sản lượng của ít nhất hai công đoạn liền kề trên cùng Line.</td></tr>';
-  applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
- $('stageFlowKpis').innerHTML='<div class="kpi">Cặp công đoạn cần kiểm tra Pending<b class="negative">'+buildup.length+'</b><span class="muted">Đầu vào lớn hơn đầu ra – cần kiểm tra Pending</span></div><div class="kpi">Chênh lệch Pending lớn nhất<b class="negative">'+fmt(buildup[0]?.gap||0)+'</b><span class="muted">'+(buildup[0]?esc(buildup[0].line)+' · '+esc(buildup[0].downstream):'Chưa có dữ liệu')+'</span></div><div class="kpi">Cặp có đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Cần kiểm tra tồn bán thành phẩm</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
+ $('stageFlowRows').innerHTML=records.length?records.map(r=>{
+  const issue=r.gap>0
+   ?'Kiểm tra ngay đầu vào/Pending tại '+esc(r.downstream)+'; đối chiếu hàng chờ từ '+esc(r.upstream)
+   :r.gap<0
+    ?'Kiểm tra tồn WIP đầu kỳ, hàng chuyển từ ca trước và thời điểm ghi nhận tại '+esc(r.downstream)
+    :'Không phát hiện chênh lệch';
+  return '<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+issue+'</td></tr>';
+ }).join(''):'<tr><td colspan="7" class="muted">Cần nhập sản lượng của ít nhất hai công đoạn liền kề trên cùng Line.</td></tr>';
+ applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
+ const top=buildup[0];
+ $('stageFlowKpis').innerHTML='<div class="kpi">Vị trí ưu tiên kiểm tra<b class="negative">'+(top?esc(top.line):'—')+'</b><span class="muted">'+(top?esc(top.upstream)+' → '+esc(top.downstream)+' · Pending '+fmt(top.gap):'Chưa có dữ liệu lệch công đoạn')+'</span></div><div class="kpi">Pending lớn nhất<b class="negative">'+fmt(top?.gap||0)+'</b><span class="muted">'+(top?'Tập trung kiểm tra đầu vào '+esc(top.downstream):'Không có Pending dương')+'</span></div><div class="kpi">Cặp đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Kiểm tra WIP đầu kỳ/luân chuyển ca</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
  $('stageStatus').textContent=erpStageSourceStatus+' Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
 }
 
