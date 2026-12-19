@@ -1,0 +1,13 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F2F6FA">
+ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp">
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ILSUNG-TECH" android:textColor="#12345A" android:textSize="26sp" android:textStyle="bold" android:paddingTop="36dp"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="PRODUCTION GADGET" android:textColor="#56718D" android:textSize="14sp" android:paddingBottom="28dp"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tên đăng nhập" android:textColor="#19334F"/>
+  <EditText android:id="@+id/username" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="text"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mật khẩu" android:textColor="#19334F" android:paddingTop="12dp"/>
+  <EditText android:id="@+id/password" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:inputType="textPassword"/>
+  <Button android:id="@+id/loginButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đăng nhập" android:layout_marginTop="20dp"/>
+  <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#B42318" android:paddingTop="12dp"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sử dụng đúng tài khoản Production Performance. Quyền truy cập được kiểm tra trực tiếp trên Supabase." android:textColor="#60758A" android:textSize="12sp" android:paddingTop="24dp"/>
+ </LinearLayout>
+</ScrollView>
