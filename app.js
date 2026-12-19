@@ -503,7 +503,7 @@ async function loadErpStageSources(){
  if(!currentDay){erpStageSourceRows=[];erpStageSourceStatus='Chưa chọn ngày/ca.';return}
  erpStageSourceStatus='Đang tải Input/Output từ ERP...';
  const {data,error}=await sb.from('perf_erp_hourly_output')
-  .select('production_date,shift,team,line_name,model,input_qty,output_qty,synced_at')
+  .select('production_date,shift,team,line_name,model,hour_index,hour_start,hour_end,input_qty,output_qty,synced_at')
   .eq('production_date',currentDay.production_date).eq('shift',currentDay.shift);
  if(error){erpStageSourceRows=[];erpStageSourceStatus='Không tải được dữ liệu ERP: '+error.message;return}
  erpStageSourceRows=data||[];
@@ -663,21 +663,35 @@ function getLatestScan(line){
 }
 function forecastFromErp(line,actual){
  const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name));
- const lastSlot=rows.reduce((m,r)=>Math.max(m,Number(r.hour_index??-1)), -1);
- if(lastSlot<0)return actual;
- const elapsed=Math.max(0,Math.min(productionGoalHours(line),lastSlot+1-(Number(line.meal_minutes||0)/60)));
+ if(!rows.length)return actual;
+ const totalProductive=productionGoalHours(line);
+ const mealHours=Number(line.meal_minutes||0)/60;
+ const breakHours=10/60;
+ // Ưu tiên thời gian thực tế hiện tại nếu ngày/ca đang được xem còn trong ca.
+ const now=new Date();
+ const date=currentDay?.production_date;
+ const startHour=currentDay?.shift==='night'?20:8;
+ const start=new Date((date||now.toISOString().slice(0,10))+'T'+String(startHour).padStart(2,'0')+':00:00');
+ const end=new Date(start.getTime()+9*60*60*1000);
+ let wallElapsed=0;
+ if(now>=start&&now<end) wallElapsed=(now-start)/3600000;
+ else if(now>=end) wallElapsed=9;
+ else {
+  // Ca chưa bắt đầu: không giả định sản lượng tương lai.
+  return actual;
+ }
+ // Trừ thời lượng ăn và giải lao khỏi thời gian đã làm; không dùng index của bản ghi cuối
+ // vì Bridge có thể chưa gửi slot đang chạy hoặc slot không có sản lượng.
+ const elapsed=Math.max(0,Math.min(totalProductive,wallElapsed-mealHours-breakHours));
  if(elapsed<=0)return actual;
- return Math.round(actual+(actual/elapsed)*Math.max(0,productionGoalHours(line)-elapsed));
+ return Math.round(actual/elapsed*totalProductive);
 }
 function updateRiskPanel(){
  const rows=lines.map(l=>{
   const latest=getLatestScan(l),planned=productionGoal(l);
   if(!latest)return {line:l.line_name,actual:0,forecast:0,planned,gap:planned,required:null,status:'Chưa nhập Scan',className:'muted'};
-  const sourceRows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(l.line_name));
-  const lastSlot=sourceRows.reduce((m,r)=>Math.max(m,Number(r.hour_index??-1)),-1);
-  const elapsed=Math.max(0,Math.min(productionGoalHours(l),lastSlot+1-(Number(l.meal_minutes||0)/60)));
-  const remain=Math.max(0,productionGoalHours(l)-elapsed);
   const projected=forecastFromErp(l,latest.actual),gap=planned-projected,attainment=planned>0?projected/planned*100:0;
+  const remain=Math.max(0,productionGoalHours(l)-(projected>latest.actual?productionGoalHours(l)*(1-latest.actual/projected):0));
   const required=remain>0?Math.max(0,(planned-latest.actual)/remain):0;
   const status=projected>=planned?'Dự kiến đạt':attainment>=90?'Cần theo dõi':'Nguy cơ không đạt';
   return {line:l.line_name,actual:latest.actual,forecast:projected,planned,gap,required,status,className:status==='Dự kiến đạt'?'positive':status==='Cần theo dõi'?'':'negative'};
