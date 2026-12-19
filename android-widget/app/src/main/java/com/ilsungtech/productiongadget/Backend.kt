@@ -1,6 +1,8 @@
 package com.ilsungtech.productiongadget
 
 import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,7 +19,13 @@ object Backend {
     const val ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM"
     private val client = OkHttpClient()
     private val jsonType = "application/json".toMediaType()
-    private fun prefs(c: Context) = c.getSharedPreferences("production_gadget", Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = EncryptedSharedPreferences.create(
+        c,
+        "production_gadget_secure",
+        MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+    )
     fun access(c: Context) = prefs(c).getString("access", null)
     fun refresh(c: Context) = prefs(c).getString("refresh", null)
     fun save(c: Context, access: String, refresh: String, expiresAt: Long) { prefs(c).edit().putString("access", access).putString("refresh", refresh).putLong("expires_at", expiresAt).apply() }
