@@ -33,7 +33,7 @@ function activateTab(name){
 function initModuleTabs(){
  const allowed=new Set([...document.querySelectorAll('#app .tab-panel')].map(panel=>panel.dataset.tab));
  let initial='input';
- try{const saved=sessionStorage.getItem('production-active-tab');if(allowed.has(saved))initial=saved}catch(e){}
+ try{const requested=new URLSearchParams(location.search).get('tab');const saved=sessionStorage.getItem('production-active-tab');if(allowed.has(requested))initial=requested;else if(allowed.has(saved))initial=saved}catch(e){}
  const nav=document.getElementById('moduleTabs');
  if(nav&&!nav.dataset.tabsBound){
   nav.dataset.tabsBound='1';
