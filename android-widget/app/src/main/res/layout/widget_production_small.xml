@@ -14,12 +14,12 @@
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="@drawable/widget_card_green" android:padding="5dp" android:layout_marginTop="3dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="NHÂN LỰC" android:textColor="#72E6B0" android:textSize="8sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Định biên —" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Thực tế — · Thiếu —" android:textColor="#D6E5F5" android:textSize="7sp"/>
+  <TextView android:id="@+id/manpowerValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Số lượng —" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/manpowerDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tiêu chuẩn — · Balance —" android:textColor="#D6E5F5" android:textSize="7sp"/>
  </LinearLayout>
  <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:background="@drawable/widget_card_amber" android:padding="5dp" android:layout_marginTop="3dp">
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="TIÊU CHUẨN OT" android:textColor="#FFD17A" android:textSize="8sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/otValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="OT — người-giờ" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/otValue" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tổng — người-giờ" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold"/>
   <TextView android:id="@+id/otDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vượt — · Dưới —" android:textColor="#F4E5CE" android:textSize="7sp"/>
  </LinearLayout>
  <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Đang đồng bộ..." android:textColor="#AFC5DC" android:textSize="7sp"/>
