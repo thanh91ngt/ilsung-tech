@@ -1,0 +1,51 @@
+name: Build Production Gadget APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android-widget/**"
+      - ".github/workflows/build-production-gadget.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-widget
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Publish latest installable APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          if ! gh release view production-gadget-latest --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create production-gadget-latest "$APK" --repo "${{ github.repository }}" --title "Production Gadget for Android" --notes "Latest automatically built Android install package." --prerelease
+          else
+            gh release upload production-gadget-latest "$APK" --repo "${{ github.repository }}" --clobber
+          fi
+      - name: Upload APK as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-gadget-apk
+          path: android-widget/app/build/outputs/apk/debug/app-debug.apk
