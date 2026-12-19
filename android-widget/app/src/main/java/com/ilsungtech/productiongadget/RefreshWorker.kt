@@ -18,7 +18,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             ids.forEach { ProductionWidgetProvider.render(applicationContext,manager,it,data) }
             Result.success()
         } catch (e: Exception) {
-            ids.forEach { ProductionWidgetProvider.render(applicationContext,manager,it,null) }
+            ids.forEach { ProductionWidgetProvider.render(applicationContext,manager,it,null,e.message ?: e.javaClass.simpleName) }
             Result.failure()
         }
     }
