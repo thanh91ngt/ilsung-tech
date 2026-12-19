@@ -734,13 +734,31 @@ function forecastFromErp(line,actual){
  if(elapsed<=0)return actual;
  return Math.round(actual/elapsed*totalProductive);
 }
+function riskRemainingHours(line){
+ const ot=Math.max(0,Number(line.ot_hours||0));
+ const date=currentDay?.production_date;
+ if(!date)return 0;
+ const startHour=currentDay?.shift==='night'?20:8;
+ const shiftStart=new Date(date+'T'+String(startHour).padStart(2,'0')+':00:00');
+ const shiftEnd=new Date(shiftStart.getTime()+(9+ot)*3600000);
+ // Mốc bắt đầu tính phần còn lại là thời điểm kết thúc khung giờ ERP mới nhất,
+ // ví dụ bản ghi 04:00-05:00 thì tính từ 05:00.
+ const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name));
+ const latestRow=rows.slice().sort((a,b)=>new Date(b.hour_end||b.hour_start||0)-new Date(a.hour_end||a.hour_start||0))[0];
+ let anchor=latestRow?.hour_end?new Date(latestRow.hour_end):new Date();
+ if(!Number.isFinite(anchor.getTime()))anchor=new Date();
+ let remaining=Math.max(0,(shiftEnd-anchor)/3600000);
+ // OT từ 2,5 giờ trở lên phải trừ 30 phút nghỉ như cách tính mục tiêu sản xuất.
+ if(ot>=2.5)remaining=Math.max(0,remaining-0.5);
+ return remaining;
+}
 function updateRiskPanel(){
  const rows=lines.map(l=>{
   const latest=getLatestScan(l),planned=productionGoal(l);
   if(!latest)return {line:l.line_name,actual:0,forecast:0,planned,gap:planned,required:null,status:'Chưa nhập Scan',className:'muted'};
   const projected=forecastFromErp(l,latest.actual),gap=planned-projected,attainment=planned>0?projected/planned*100:0;
-  const remain=Math.max(0,productionGoalHours(l)-(projected>latest.actual?productionGoalHours(l)*(1-latest.actual/projected):0));
-  const required=remain>0?Math.max(0,(planned-latest.actual)/remain):0;
+  const remain=riskRemainingHours(l);
+  const required=remain>0?Math.max(0,(planned-latest.actual)/remain):null;
   const status=projected>=planned?'Dự kiến đạt':attainment>=90?'Cần theo dõi':'Nguy cơ không đạt';
   return {line:l.line_name,actual:latest.actual,forecast:projected,planned,gap,required,status,className:status==='Dự kiến đạt'?'positive':status==='Cần theo dõi'?'':'negative'};
  }).sort((a,b)=>b.gap-a.gap||a.forecast-b.forecast);
