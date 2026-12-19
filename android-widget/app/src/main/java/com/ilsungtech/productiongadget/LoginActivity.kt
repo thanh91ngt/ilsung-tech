@@ -15,7 +15,6 @@ import java.net.URL
 
 class LoginActivity : Activity() {
     private val versionUrl = "https://raw.githubusercontent.com/thanh91ngt/ilsung-tech/main/android-widget/version.json"
-    private val apkUrl = "https://github.com/thanh91ngt/ilsung-tech/releases/latest/download/production-gadget.apk"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +52,7 @@ class LoginActivity : Activity() {
                 val remote = JSONObject(json)
                 val remoteCode = remote.getInt("versionCode")
                 val remoteName = remote.getString("versionName")
+                val apkUrl = remote.getString("apk")
                 val currentInfo = packageManager.getPackageInfo(packageName, 0)
                 val currentCode = currentInfo.versionCode
                 runOnUiThread {
