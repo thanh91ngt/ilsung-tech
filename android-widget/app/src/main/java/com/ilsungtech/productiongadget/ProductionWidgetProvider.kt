@@ -26,7 +26,9 @@ class ProductionWidgetProvider : AppWidgetProvider() {
             WorkManager.getInstance(context).enqueueUniqueWork("widget-refresh", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().build())
         }
         fun render(context: Context, manager: AppWidgetManager, id: Int, data: Backend.Snapshot?) {
-            val v=RemoteViews(context.packageName,R.layout.widget_production)
+            val minWidth=manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,180)
+            val layout=when { minWidth < 240 -> R.layout.widget_production_small; minWidth >= 320 -> R.layout.widget_production_large; else -> R.layout.widget_production }
+            val v=RemoteViews(context.packageName,layout)
             val open=PendingIntent.getActivity(context,0,Intent(context,LoginActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val refresh=PendingIntent.getBroadcast(context,1,Intent(context,ProductionWidgetProvider::class.java).setAction(ACTION_REFRESH),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val web = "https://thanh91ngt.github.io/ilsung-tech/?tab="
