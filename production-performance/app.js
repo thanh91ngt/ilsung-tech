@@ -602,6 +602,24 @@ function renderStageFlow(){
  applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
  const top=buildup[0];
  $('stageFlowKpis').innerHTML='<div class="kpi">Vị trí ưu tiên kiểm tra<b class="negative">'+(top?esc(top.line):'—')+'</b><span class="muted">'+(top?esc(top.upstream)+' → '+esc(top.downstream)+' · Pending '+fmt(top.gap):'Chưa có dữ liệu lệch công đoạn')+'</span></div><div class="kpi">Pending lớn nhất<b class="negative">'+fmt(top?.gap||0)+'</b><span class="muted">'+(top?'Tập trung kiểm tra đầu vào '+esc(top.downstream):'Không có Pending dương')+'</span></div><div class="kpi">Cặp đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Kiểm tra WIP đầu kỳ/luân chuyển ca</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
+ const byLine=new Map();
+ lines.forEach(l=>{
+  const pairs=analyzeStages(l).pairs;
+  const issues=pairs.filter(p=>p.gap!==0).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
+  if(issues.length)byLine.set(l.line_name,{line:l.line_name,issues,max:issues[0],pending:issues.filter(p=>p.gap>0).reduce((n,p)=>n+p.gap,0)});
+ });
+ const lineIssues=[...byLine.values()].sort((a,b)=>Math.abs(b.max.gap)-Math.abs(a.max.gap));
+ $('stageIssueBanner').innerHTML=lineIssues.length
+  ?'<div style="font-weight:700;margin:0 0 8px">VỊ TRÍ CÔNG ĐOẠN CẦN KIỂM TRA · Nhấn vào Line để xem chi tiết</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">'+lineIssues.map(x=>'<button type="button" class="secondary stage-issue-card" data-stage-line="'+esc(x.line)+'" style="text-align:left;white-space:normal;border-left:4px solid '+(x.max.gap>0?'#e36b5d':'#d6a84b')+'"><b>'+esc(x.line)+'</b><br><span>'+(x.issues.length)+' vị trí lệch</span><br><strong class="'+(x.max.gap>0?'negative':'positive')+'">'+(x.max.gap>0?'+':'')+fmt(x.max.gap)+'</strong><br><small>'+esc(x.max.upstream)+' → '+esc(x.max.downstream)+'</small></button>').join('')+'</div>'
+  :'<div class="muted">Chưa phát hiện chênh lệch giữa các công đoạn có dữ liệu.</div>';
+ $('stageIssueBanner').querySelectorAll('[data-stage-line]').forEach(btn=>btn.addEventListener('click',()=>{
+  const x=byLine.get(btn.dataset.stageLine);if(!x)return;
+  const detail=$('stageIssueDetail');
+  detail.classList.remove('hidden');
+  detail.innerHTML='<div class="toolbar" style="justify-content:space-between"><h3>Chi tiết vấn đề · '+esc(x.line)+'</h3><button type="button" class="secondary" id="closeStageIssueDetail">Đóng</button></div><p class="muted">Các cặp công đoạn được sắp xếp theo mức chênh lệch tuyệt đối. Cần đối chiếu số liệu thực tế tại vị trí được nêu.</p><div class="tablewrap"><table style="min-width:650px"><thead><tr><th>Công đoạn trước</th><th>Vị trí cần kiểm tra</th><th>Đầu vào</th><th>Đầu ra</th><th>Chênh lệch</th><th>Hành động</th></tr></thead><tbody>'+x.issues.map(p=>'<tr><td>'+esc(p.upstream)+'</td><td><b>'+esc(p.downstream)+'</b></td><td>'+fmt(p.input)+'</td><td>'+fmt(p.output)+'</td><td class="'+(p.gap>0?'negative':'positive')+'">'+(p.gap>0?'+':'')+fmt(p.gap)+'</td><td>'+(p.gap>0?'Kiểm tra Pending tại '+esc(p.downstream):'Kiểm tra WIP đầu kỳ và luân chuyển tại '+esc(p.downstream))+'</td></tr>').join('')+'</tbody></table></div>';
+  $('closeStageIssueDetail').addEventListener('click',()=>detail.classList.add('hidden'));
+  detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+ }));
  $('stageStatus').textContent=erpStageSourceStatus+' Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
 }
 
