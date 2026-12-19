@@ -27,7 +27,7 @@ function getProductionShiftNow(now=new Date()){
 }
 function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prodDate').value=v.date;$('shift').value=v.shift;return v;}
 function hoursAt(cp){return cp===0?3:cp===1?6:8}function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=line.meal_minutes/60;return Math.max(0,h)}
-function target(cp,line){return Math.floor(line.uph*productiveHours(cp,line))}
+function target(cp,line){return cp>=2?productionGoal(line):Math.floor(line.uph*productiveHours(cp,line))}
 function productionGoalHours(line){const ot=Number(line.ot_hours||0);const meal=Number(line.meal_minutes||0)/60;const shortBreak=10/60;const otDeduction=ot>=2.5?0.5:0;return Math.max(0,9-meal-shortBreak+ot-otDeduction)}
 function productionGoal(line){return Math.floor(Number(line.uph||0)*productionGoalHours(line))}
 function pct(a,b){return b>0?(a/b*100):0}
