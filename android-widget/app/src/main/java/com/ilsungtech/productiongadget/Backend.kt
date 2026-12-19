@@ -51,10 +51,18 @@ object Backend {
         val access = session.optString("access_token")
         val refresh = session.optString("refresh_token")
         if (access.isBlank() || refresh.isBlank()) throw IllegalStateException("Phiên đăng nhập không hợp lệ.")
-        val userId = session.optJSONObject("user")?.optString("id").orEmpty()
-        if (userId.isBlank()) throw IllegalStateException("Không xác định được tài khoản đăng nhập.")
+        // username-login intentionally returns only the session tokens.
+        // Resolve the authenticated user from Supabase Auth instead of expecting
+        // a user object inside the Edge Function response.
+        val authUser = JSONObject(call("/auth/v1/user", token = access))
+        val userId = authUser.optString("id")
+        if (userId.isBlank()) throw IllegalStateException("Supabase không trả về ID người dùng.")
         save(c, access, refresh, System.currentTimeMillis()/1000 + session.optLong("expires_in", 3600))
-        val profile = JSONObject(call("/rest/v1/profiles?select=role,approved,username&id=eq.$userId", token = access).let { JSONArray(it).optJSONObject(0)?.toString() ?: "{}" })
+        val profileRows = JSONArray(call("/rest/v1/profiles?select=role,approved,username&id=eq.$userId", token = access))
+        val profile = profileRows.optJSONObject(0) ?: run {
+            logout(c)
+            throw IllegalStateException("Tài khoản chưa có hồ sơ Production Performance.")
+        }
         if (!profile.optBoolean("approved", false)) { logout(c); throw IllegalStateException("Tài khoản chưa được duyệt.") }
     }
     @Synchronized private fun validToken(c: Context): String {
