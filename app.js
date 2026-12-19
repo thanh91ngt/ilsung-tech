@@ -12,40 +12,9 @@ function updateInputKpis(){
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,isViewerUser=false,currentAuthUserId=null,excelImportRows=[];let modelManpowerStandards=new Map();const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h'];
-function activateTab(name){
- const panels=[...document.querySelectorAll('#app .tab-panel')];
- const target=panels.find(panel=>panel.dataset.tab===name);
- if(!target)return;
- panels.forEach(panel=>{
-  const active=panel===target;
-  panel.classList.toggle('is-active',active);
-  panel.hidden=!active;
-  panel.style.setProperty('display',active?'block':'none','important');
-  if(active)panel.removeAttribute('aria-hidden');else panel.setAttribute('aria-hidden','true');
- });
- document.querySelectorAll('#moduleTabs [data-tab-button]').forEach(button=>{
-  const active=button.dataset.tabButton===name;
-  button.classList.toggle('active',active);
-  button.setAttribute('aria-selected',String(active));
- });
- try{sessionStorage.setItem('production-active-tab',name)}catch(e){}
-}
-function initModuleTabs(){
- const allowed=new Set([...document.querySelectorAll('#app .tab-panel')].map(panel=>panel.dataset.tab));
- let initial='input';
- try{const requested=new URLSearchParams(location.search).get('tab');const saved=sessionStorage.getItem('production-active-tab');if(allowed.has(requested))initial=requested;else if(allowed.has(saved))initial=saved}catch(e){}
- const nav=document.getElementById('moduleTabs');
- if(nav&&!nav.dataset.tabsBound){
-  nav.dataset.tabsBound='1';
-  nav.addEventListener('click',event=>{
-   const button=event.target.closest('[data-tab-button]');
-   if(!button||!nav.contains(button)||button.classList.contains('hidden'))return;
-   event.preventDefault();
-   activateTab(button.dataset.tabButton);
-  });
- }
- activateTab(initial);
-}
+let activeModuleGroup='Điều hành';const MODULE_GROUPS={'Điều hành':['overview','manager','stages','risk'],'Sản xuất':['input','issues'],'Nhân lực':['manpower','otstandard'],'Phân tích & Báo cáo':['history','compare','targetactual','reports'],'ERP':['erpoutput'],'Quản trị':['admin']};const MODULE_LABELS={overview:'Tổng quan ca',manager:'Bảng điều hành',stages:'Công đoạn',risk:'Cảnh báo',input:'Nhập liệu',issues:'Stop line',manpower:'Nhân lực',otstandard:'Tiêu chuẩn OT',history:'Lịch sử',compare:'So sánh ngày',targetactual:'Target vs Actual',reports:'Báo cáo',erpoutput:'ERP OUTPUT',admin:'Quản trị'};
+function activateTab(name){const panels=[...document.querySelectorAll('#app .tab-panel')],target=panels.find(p=>p.dataset.tab===name);if(!target)return;panels.forEach(p=>{const active=p===target;p.classList.toggle('is-active',active);p.hidden=!active;p.style.setProperty('display',active?'block':'none','important');if(active)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true')});document.querySelectorAll('#moduleSecondary [data-tab-button]').forEach(b=>{const active=b.dataset.tabButton===name;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});for(const [g,tabs] of Object.entries(MODULE_GROUPS))if(tabs.includes(name))activeModuleGroup=g;document.querySelectorAll('#modulePrimary [data-module-group]').forEach(b=>b.classList.toggle('active',b.dataset.moduleGroup===activeModuleGroup));try{sessionStorage.setItem('production-active-tab',name);sessionStorage.setItem('production-active-group',activeModuleGroup)}catch(e){}}
+function initModuleTabs(){const nav=document.getElementById('moduleTabs');if(!nav)return;const old=[...nav.querySelectorAll('[data-tab-button]')],by=new Map(old.map(b=>[b.dataset.tabButton,b])),primary=nav.querySelector('#modulePrimary'),secondary=nav.querySelector('#moduleSecondary');primary.innerHTML='';secondary.innerHTML='';for(const [group,tabs] of Object.entries(MODULE_GROUPS)){const g=document.createElement('button');g.type='button';g.dataset.moduleGroup=group;g.textContent=group;primary.appendChild(g);tabs.forEach(tab=>{let b=by.get(tab);if(!b){b=document.createElement('button');b.type='button';b.dataset.tabButton=tab}b.textContent=MODULE_LABELS[tab]||tab;if(tab==='admin')b.classList.add('hidden');secondary.appendChild(b)})}by.get('recovery')?.remove();nav.addEventListener('click',e=>{const g=e.target.closest('[data-module-group]');if(g&&nav.contains(g)){activeModuleGroup=g.dataset.moduleGroup;const first=MODULE_GROUPS[activeModuleGroup].find(t=>{const b=secondary.querySelector('[data-tab-button="'+t+'"]');return b&&!b.classList.contains('hidden')});if(first)activateTab(first);return}const b=e.target.closest('[data-tab-button]');if(b&&nav.contains(b)&&!b.classList.contains('hidden')){e.preventDefault();activateTab(b.dataset.tabButton)}});let initial='overview';try{const q=new URLSearchParams(location.search).get('tab'),s=sessionStorage.getItem('production-active-tab');if(q&&q!=='recovery'&&document.querySelector('#app [data-tab="'+q+'"]'))initial=q;else if(s&&s!=='recovery'&&document.querySelector('#app [data-tab="'+s+'"]'))initial=s}catch(e){}activateTab(initial)}
 function msg(t){$('dayStatus').textContent=t}
 let saveToastTimer=null;function showSaveToast(message='Đã lưu hoàn thành',isError=false){const box=$('saveToast');if(!box)return;$('saveToastText').textContent=message;box.classList.toggle('error',!!isError);box.classList.add('show');clearTimeout(saveToastTimer);saveToastTimer=setTimeout(()=>box.classList.remove('show'),3200)}function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'})}
 function getProductionShiftNow(now=new Date()){
@@ -263,6 +232,7 @@ function installLowestLineWarnings(){
  applyLowestLineWarnings();
 }
 
+function renderShiftOverview(){const box=$('overviewKpis');if(!box)return;if(!currentDay){$('overviewStatus').textContent='Chưa có ca sản xuất được mở.';return}const shiftName=currentDay.shift==='day'?'Ca ngày':'Ca đêm';$('overviewShiftLabel').textContent=currentDay.production_date+' · '+shiftName+' · Tổng hợp theo dữ liệu đã nhập';const rows=lines.map(line=>{let cp=2;for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}const c=line.checkpoints[cp]||{};return{line,target:target(cp,line),scan:Number(c.scan||0),forecast:forecast(line)}});const sum=k=>rows.reduce((v,r)=>v+Number(r[k]||0),0),tt=sum('target'),ts=sum('scan'),warnings=analyzeLineWarnings(),open=(lastIssueRows||[]).filter(x=>x.status!=='resolved'),risk=rows.filter(r=>r.forecast<productionGoal(r.line)).length;box.innerHTML=[['Tổng Scan',fmt(ts),'Scan tại checkpoint mới nhất'],['% đạt Target',tt?fmt(ts/tt*100)+'%':'—','So với Target hiện tại'],['Line sản xuất',fmt(rows.length),'Ngày/ca đang mở'],['Line cần chú ý',fmt(new Set([...open.map(x=>x.line_name),...rows.filter(r=>r.forecast<productionGoal(r.line)).map(r=>r.line.line_name)]).size),'Nguy cơ Target / Stop line']].map(x=>'<div class="kpi"><div class="kpi-label">'+x[0]+'</div><div class="kpi-value">'+x[1]+'</div><div class="kpi-note">'+x[2]+'</div></div>').join('');$('overviewLineCount').textContent=rows.length+' Line';$('overviewLineRows').innerHTML=rows.length?rows.map(r=>{const p=r.target?pct(r.scan,r.target):0,n=warnings.get(String(r.line.line_name||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ')),bad=r.forecast<productionGoal(r.line);return '<tr><td><b>'+esc(r.line.line_name)+'</b></td><td>'+fmt(r.target)+'</td><td>'+fmt(r.scan)+'</td><td>'+(r.target?fmt(p)+'%':'—')+'</td><td>'+fmt(r.forecast)+'</td><td class="'+(n&&n.severity>=3?'overview-status-bad':bad?'overview-status-warn':'overview-status-good')+'">'+(n?(n.severity>=3?'Cần xử lý':'Cần theo dõi'):bad?'Có nguy cơ thiếu':'Theo kế hoạch')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có Line trong ca này.</td></tr>';const alerts=[];if(open.length)alerts.push('<div class="overview-alert danger">'+open.length+' Stop line chưa được xử lý xong. Xem chi tiết tại tab Stop line.</div>');if(risk)alerts.push('<div class="overview-alert warning">'+risk+' Line có dự kiến cuối ca thấp hơn mục tiêu kế hoạch.</div>');warnings.forEach((w,n)=>{if(alerts.length<7)alerts.push('<div class="overview-alert '+(w.severity>=3?'danger':'warning')+'"><b>'+esc(n)+'</b>: '+esc(w.reasons.join(' · '))+'</div>')});$('overviewAlerts').innerHTML=alerts.join('')||'<div class="overview-alert">Chưa phát hiện cảnh báo nổi bật.</div>';const stages=rows.map(r=>({line:r.line.line_name,a:analyzeStages(r.line)})).filter(x=>x.a?.candidate&&x.a.maxGap>0).sort((a,b)=>b.a.maxGap-a.a.maxGap).slice(0,6);$('overviewStages').innerHTML=stages.length?stages.map(x=>'<div class="overview-alert warning"><b>'+esc(x.line)+'</b> · Nghi ngờ ùn hàng tại <b>'+esc(x.a.candidate)+'</b> · Chênh lệch '+fmt(x.a.maxGap)+'</div>').join(''):'<div class="overview-alert">Chưa có đủ dữ liệu công đoạn để xác định vị trí nghi ngờ ùn hàng.</div>';$('overviewStatus').textContent='Tổng hợp từ ngày/ca đang mở; dữ liệu cập nhật sau khi tải hoặc lưu.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function ensureDay(){let d=$('prodDate').value,shift=$('shift').value;if(!d)return null;let {data,error}=await sb.from('perf_days').select('*').eq('production_date',d).eq('shift',shift).maybeSingle();if(error)throw error;if(!data){let r=await sb.from('perf_days').insert({production_date:d,shift}).select().single();if(r.error)throw r.error;data=r.data}return data}
 async function loadDay(){
@@ -291,7 +261,7 @@ async function loadDay(){
   render();
   await loadResourcePanels();
   msg(`Đang xem ${day.production_date} · ${day.shift==='day'?'Ca ngày':'Ca đêm'} · ${lines.length} Line`);
-  await loadIssues();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();refreshCheckpointEditability();
+  await loadIssues();renderShiftOverview();applyLowestLineWarnings();bindTabEditButtons();lockLoadedDataTabs();applyAllTabLocks();refreshCheckpointEditability();
  }catch(e){msg('Lỗi tải: '+e.message)}
 }
 async function saveAll(){try{if(isTabLocked('input'))throw Error('Dữ liệu đang khóa. Nhấn Sửa dữ liệu trước khi lưu.');const names=lines.map(l=>String(l.line_name||'').trim().toLowerCase());if(lines.some(l=>!String(l.line_name||'').trim()))throw new Error('Tên Line không được để trống.');if(new Set(names).size!==names.length)throw new Error('Tên Line bị trùng. Vui lòng kiểm tra trước khi lưu.');if(lines.some(l=>Number(l.uph)<0||Number(l.ot_hours)<0||l.checkpoints.some(c=>Number(c.machine_press)<0||Number(c.scan)<0)))throw new Error('UPH, OT, Máy ép và Scan không được âm.');if(!currentDay)currentDay=await ensureDay();for(let i=0;i<lines.length;i++){let l=lines[i];let row={id:l.dbid};if(isAdminUser){let payload={day_id:currentDay.id,line_name:l.line_name,model:l.model,uph:l.uph,meal_minutes:l.meal_minutes,ot_hours:l.ot_hours,sort_order:i};let query=l.dbid?sb.from('perf_lines').update(payload).eq('id',l.dbid):sb.from('perf_lines').upsert(payload,{onConflict:'day_id,line_name'});let result=await query.select().single();if(result.error)throw result.error;row=result.data;l.dbid=row.id}else if(!l.dbid){throw new Error('User không được tự tạo Line. Vui lòng liên hệ Admin để được cấp Line.');}for(let cp=0;cp<3;cp++){const checkpoint=l.checkpoints[cp]||{};if(isCheckpointLocked(l,cp))continue;if(Number(checkpoint.machine_press||0)===0&&Number(checkpoint.scan||0)===0)continue;const savedAt=new Date().toISOString();let r=await sb.from('perf_checkpoints').upsert({line_id:row.id,checkpoint:checkpoints[cp],target:target(cp,l),machine_press:checkpoint.machine_press,scan:checkpoint.scan,saved_at:savedAt},{onConflict:'line_id,checkpoint'});if(r.error)throw r.error;checkpoint.saved_at=savedAt}for(const stage of productionStages){if(['Input','Scan'].includes(stage))continue;const value=l.stageActuals?.[stage];if(value===null||value===undefined||value===''){const sr=await sb.from('perf_stage_actuals').delete().eq('line_id',row.id).eq('stage_name',stage);if(sr.error)throw sr.error}else{const sr=await sb.from('perf_stage_actuals').upsert({line_id:row.id,stage_name:stage,actual_qty:Math.max(0,Math.floor(Number(value)||0))},{onConflict:'line_id,stage_name'});if(sr.error)throw sr.error}}}if(pendingReplaceIds.length){let keep=new Set(lines.map(l=>l.dbid).filter(Boolean));for(const staleId of pendingReplaceIds){if(!keep.has(staleId)){let {error:deleteError}=await sb.from('perf_lines').delete().eq('id',staleId);if(deleteError)throw deleteError}}pendingReplaceIds=[]}msg('Đã lưu thành công '+lines.length+' Line.');await loadDay();setTabLocked('input',true);showSaveToast('Đã lưu hoàn thành dữ liệu sản xuất.')}catch(e){msg('Lỗi lưu: '+e.message)}}
@@ -1240,7 +1210,7 @@ initModuleTabs();bindTabEditButtons();$('editModelStandardData').onclick=()=>{se
 /* Shared Excel export and direct-print tools for every production tab */
 (function installTabExportPrint(){
  const tabLabels={
-  input:'Nhap lieu',manpower:'Nhan luc',otstandard:'Tieu chuan OT',stages:'Cong doan',
+  overview:'Tong quan ca',input:'Nhap lieu',manpower:'Nhan luc',otstandard:'Tieu chuan OT',stages:'Cong doan',
   recovery:'Bu san luong',issues:'Nhat ky su co',history:'Lich su',compare:'So sanh ngay',
   manager:'Dieu hanh',risk:'Canh bao',targetactual:'Target vs Actual',reports:'Bao cao',admin:'Quan tri'
  };
