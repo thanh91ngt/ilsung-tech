@@ -3,7 +3,12 @@ package com.ilsungtech.productiongadget
 import android.content.Context
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.dnsoverhttps.DnsOverHttps
+import java.io.IOException
+import java.net.InetAddress
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -17,7 +22,20 @@ import java.util.TimeZone
 object Backend {
     const val BASE = "https://otptuwchthyjgvokldbm.supabase.co"
     const val ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM"
-    private val client = OkHttpClient()
+    // System DNS first; secure DNS-over-HTTPS is used as a fallback.
+    private val googleDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://dns.google/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("8.8.8.8"), InetAddress.getByName("8.8.4.4")).build() }
+    private val cloudflareDoh by lazy { DnsOverHttps.Builder().client(OkHttpClient()).url("https://cloudflare-dns.com/dns-query".toHttpUrl()).bootstrapDnsHosts(InetAddress.getByName("1.1.1.1"), InetAddress.getByName("1.0.0.1")).build() }
+    private val resilientDns = Dns { hostname ->
+        try { Dns.SYSTEM.lookup(hostname) } catch (systemError: IOException) {
+            try { googleDoh.lookup(hostname) } catch (googleError: IOException) {
+                try { cloudflareDoh.lookup(hostname) } catch (cloudflareError: IOException) {
+                    val failure = java.net.UnknownHostException("DNS lookup failed for " + hostname)
+                    failure.addSuppressed(systemError); failure.addSuppressed(googleError); failure.addSuppressed(cloudflareError); throw failure
+                }
+            }
+        }
+    }
+    private val client = OkHttpClient.Builder().dns(resilientDns).connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS).readTimeout(30, java.util.concurrent.TimeUnit.SECONDS).writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
     private val jsonType = "application/json".toMediaType()
     private fun prefs(c: Context) = EncryptedSharedPreferences.create(
         c,
@@ -37,11 +55,20 @@ object Backend {
         if (body != null) b.header("Content-Type", "application/json")
         val requestBody = body?.toRequestBody(jsonType)
         b.method(method, if (method == "GET") null else requestBody ?: ByteArray(0).toRequestBody(null))
-        client.newCall(b.build()).execute().use { response ->
-            val text = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IllegalStateException("Supabase ${response.code}: ${text.take(240)}")
-            return text
+        var lastError: IOException? = null
+        for (attempt in 0..2) {
+            try {
+                client.newCall(b.build()).execute().use { response ->
+                    val text = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) throw IllegalStateException("Supabase " + response.code + ": " + text.take(240))
+                    return text
+                }
+            } catch (e: IOException) {
+                lastError = e
+                if (attempt < 2) Thread.sleep(700L * (attempt + 1))
+            }
         }
+        throw IllegalStateException("Supabase connection failed after 3 attempts: " + (lastError?.message ?: "network error"), lastError)
     }
     fun login(c: Context, username: String, password: String) {
         val body = JSONObject().put("username", username.trim().lowercase()).put("password", password).toString()
