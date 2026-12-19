@@ -117,7 +117,7 @@ object Backend {
             val m=mByLine[id]
             if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); standardManpower+=std.toInt(); total+=act.toInt();present+=act.toInt() }
             val o=oByLine[id]
-            if(o!=null){ val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5); var std=0.0;var act=0.0;for((k,h) in keys){std+=number(o,"standard_$k")*h;act+=number(o,"actual_$k")*h;otActual+=number(o,"actual_$k")};if(act>std)otOver++;if(std>act)otBelow++ }
+            if(o!=null){ val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5); var std=0.0;var act=0.0;for((k,h) in keys){std+=number(o,"standard_$k")*h;act+=number(o,"actual_$k")*h;otActual+=number(o,"actual_$k")*h};if(act>std)otOver++;if(std>act)otBelow++ }
         }
         val lineCount=lines.length()
         val manpowerTotals=mutableListOf<Int>()
