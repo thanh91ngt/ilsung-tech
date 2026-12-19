@@ -42,7 +42,7 @@ class ProductionWidgetProvider : AppWidgetProvider() {
             v.setOnClickPendingIntent(R.id.otValue,tabIntent("otstandard",13))
             v.setOnClickPendingIntent(R.id.refresh,refresh)
             if(data==null) {
-                v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Đang cập nhật dữ liệu...")
+                v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Chưa tải được dữ liệu · Chạm ↻ để thử lại")
             } else {
                 v.setTextViewText(R.id.shiftInfo,"${data.date} · ${if(data.shift=="day") "Ca ngày" else "Ca đêm"}")
                 v.setTextViewText(R.id.scanValue,"Scan ${fmt(data.scan)} / ${fmt(data.target)}")
