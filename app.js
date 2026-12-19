@@ -1070,6 +1070,21 @@ async function loadErpOutput(){
    .order('hour_index',{ascending:true}).order('line_name',{ascending:true});
   if(error)throw error;
   const rows=data||[];
+  // Model hiển thị lấy từ tab Nhập liệu (perf_lines) theo đúng ngày/ca,
+  // không dùng mã Model nội bộ do ERP trả về.
+  window.erpOutputModelByLine={};
+  const {data:dayRow,error:dayError}=await sb.from('perf_days')
+   .select('id').eq('production_date',date).eq('shift',shift).maybeSingle();
+  if(dayError)throw dayError;
+  if(dayRow?.id){
+   const {data:inputLines,error:lineError}=await sb.from('perf_lines')
+    .select('line_name,model').eq('day_id',dayRow.id);
+   if(lineError)throw lineError;
+   (inputLines||[]).forEach(x=>{
+    const key=normalizeStageMatch(x.line_name);
+    if(key)window.erpOutputModelByLine[key]=String(x.model||'').trim();
+   });
+  }
   const teams=[...new Set(rows.map(x=>x.team).filter(Boolean))].sort();
   const teamSelect=$('erpOutputTeam'),selected=teamSelect.value;
   teamSelect.innerHTML='<option value="">Tất cả Team</option>'+teams.map(t=>'<option value="'+esc(t)+'">'+esc(t)+'</option>').join('');
@@ -1093,10 +1108,13 @@ function renderErpOutputRows(){
  const lineMap=new Map();
  rows.forEach(r=>{
   const key=r.line_name;
-  if(!lineMap.has(key))lineMap.set(key,{line:key,model:r.model||'',input:0,output:0,hours:Array(12).fill(0)});
+  if(!lineMap.has(key)){
+   const inputModel=window.erpOutputModelByLine?.[normalizeStageMatch(key)]||'';
+   lineMap.set(key,{line:key,model:inputModel,input:0,output:0,hours:Array(12).fill(0)});
+  }
   const item=lineMap.get(key);item.input+=Number(r.input_qty||0);item.output+=Number(r.output_qty||0);
   if(Number.isInteger(Number(r.hour_index))&&Number(r.hour_index)>=0&&Number(r.hour_index)<12)item.hours[Number(r.hour_index)]+=Number(r.output_qty||0);
-  if(!item.model&&r.model)item.model=r.model;
+  // Không fallback sang mã Model ERP: chỉ hiển thị Model từ tab Nhập liệu.
  });
  const linesOut=[...lineMap.values()].sort((a,b)=>compareProductionLines({line_name:a.line},{line_name:b.line}));
  const hourTotals=Array(12).fill(0);rows.forEach(r=>{const i=Number(r.hour_index);if(i>=0&&i<12)hourTotals[i]+=Number(r.output_qty||0)});
