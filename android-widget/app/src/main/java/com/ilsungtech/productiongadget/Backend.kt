@@ -20,7 +20,7 @@ object Backend {
     private fun prefs(c: Context) = c.getSharedPreferences("production_gadget", Context.MODE_PRIVATE)
     fun access(c: Context) = prefs(c).getString("access", null)
     fun refresh(c: Context) = prefs(c).getString("refresh", null)
-    fun save(c: Context, access: String, refresh: String) { prefs(c).edit().putString("access", access).putString("refresh", refresh).apply() }
+    fun save(c: Context, access: String, refresh: String, expiresAt: Long) { prefs(c).edit().putString("access", access).putString("refresh", refresh).putLong("expires_at", expiresAt).apply() }
     fun logout(c: Context) { prefs(c).edit().clear().apply() }
 
     private fun call(path: String, method: String = "GET", token: String? = null, body: String? = null): String {
@@ -43,13 +43,24 @@ object Backend {
         val access = session.optString("access_token")
         val refresh = session.optString("refresh_token")
         if (access.isBlank() || refresh.isBlank()) throw IllegalStateException("Phiên đăng nhập không hợp lệ.")
-        save(c, access, refresh)
-        val profile = JSONObject(call("/rest/v1/profiles?select=role,approved,username", token = access).let { JSONArray(it).optJSONObject(0)?.toString() ?: "{}" })
+        val userId = session.optJSONObject("user")?.optString("id").orEmpty()
+        if (userId.isBlank()) throw IllegalStateException("Không xác định được tài khoản đăng nhập.")
+        save(c, access, refresh, System.currentTimeMillis()/1000 + session.optLong("expires_in", 3600))
+        val profile = JSONObject(call("/rest/v1/profiles?select=role,approved,username&id=eq.$userId", token = access).let { JSONArray(it).optJSONObject(0)?.toString() ?: "{}" })
         if (!profile.optBoolean("approved", false)) { logout(c); throw IllegalStateException("Tài khoản chưa được duyệt.") }
     }
-    private fun validToken(c: Context): String {
+    @Synchronized private fun validToken(c: Context): String {
         val token = access(c) ?: throw IllegalStateException("Cần đăng nhập lại.")
-        return token
+        val expiry = prefs(c).getLong("expires_at", 0L)
+        if (expiry > System.currentTimeMillis()/1000 + 90) return token
+        val refreshToken = refresh(c) ?: throw IllegalStateException("Phiên hết hạn. Hãy đăng nhập lại.")
+        val body = JSONObject().put("refresh_token", refreshToken).toString()
+        val renewed = JSONObject(call("/auth/v1/token?grant_type=refresh_token", "POST", body = body))
+        val nextAccess = renewed.optString("access_token")
+        val nextRefresh = renewed.optString("refresh_token")
+        if (nextAccess.isBlank() || nextRefresh.isBlank()) throw IllegalStateException("Phiên hết hạn. Hãy đăng nhập lại.")
+        save(c, nextAccess, nextRefresh, System.currentTimeMillis()/1000 + renewed.optLong("expires_in",3600))
+        return nextAccess
     }
     private fun get(c: Context, path: String) = JSONArray(call(path, token = validToken(c)))
     private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
@@ -77,7 +88,7 @@ object Backend {
         val mByLine = mutableMapOf<String, JSONObject>(); for (i in 0 until manpower.length()) { val r=manpower.getJSONObject(i); mByLine[r.optString("line_id")]=r }
         val oByLine = mutableMapOf<String, JSONObject>(); for (i in 0 until ot.length()) { val r=ot.getJSONObject(i); oByLine[r.optString("line_id")]=r }
         var scan=0.0; var target=0.0; var attention=0; var bottleneck="—"; var lowest=Double.MAX_VALUE
-        var total=0; var present=0; var otActual=0.0; var otOver=0; var otBelow=0
+        var total=0; var present=0; var standardManpower=0; var otActual=0.0; var otOver=0; var otBelow=0
         for (i in 0 until lines.length()) {
             val line=lines.getJSONObject(i); val id=line.getString("id"); val name=line.optString("line_name")
             val qty=scanByLine[name.trim().lowercase()] ?: 0.0; scan += qty
@@ -88,7 +99,7 @@ object Backend {
             if(qty==0.0 || rate<0.90) attention++
             if(rate<lowest){lowest=rate;bottleneck=name}
             val m=mByLine[id]
-            if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); total+=act.toInt();present+=act.toInt() }
+            if(m!=null){ val std=number(m,"standard_employee")+number(m,"standard_leader")+number(m,"standard_support"); val act=number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support"); standardManpower+=std.toInt(); total+=act.toInt();present+=act.toInt() }
             val o=oByLine[id]
             if(o!=null){ val keys=listOf("1" to 1.0,"2" to 2.0,"25" to 2.5,"3" to 3.0,"35" to 3.5); var std=0.0;var act=0.0;for((k,h) in keys){std+=number(o,"standard_$k")*h;act+=number(o,"actual_$k")*h};otActual+=act;if(act>std)otOver++;if(std>act)otBelow++ }
         }
@@ -96,7 +107,7 @@ object Backend {
         val manpowerTotals=mutableListOf<Int>()
         for(i in 0 until manpower.length()){val m=manpower.getJSONObject(i);manpowerTotals.add((number(m,"actual_employee")+number(m,"actual_leader")+number(m,"actual_support")).toInt())}
         total=manpowerTotals.sum();present=total
-        val absent=0
+        val absent=(standardManpower-present).coerceAtLeast(0)
         return Snapshot(date,shift,scan,target,attention,bottleneck,total,present,absent,otActual,otOver,otBelow,lineCount)
     }
 }
