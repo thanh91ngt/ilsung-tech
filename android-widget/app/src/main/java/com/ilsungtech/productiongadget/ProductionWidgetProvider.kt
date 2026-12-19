@@ -54,7 +54,7 @@ class ProductionWidgetProvider : AppWidgetProvider() {
                 val manpowerBalanceText = if(data.manpowerBalance > 0) "+${data.manpowerBalance} (Dư)" else if(data.manpowerBalance < 0) "${data.manpowerBalance} (Thiếu)" else "0 (Cân bằng)"
                 v.setTextViewText(R.id.manpowerDetail,"Tiêu chuẩn ${fmt(data.manpowerStandard.toDouble())}  ·  Balance $manpowerBalanceText")
                 v.setTextColor(R.id.manpowerDetail, if(data.manpowerBalance < 0) android.graphics.Color.rgb(255,125,125) else if(data.manpowerBalance > 0) android.graphics.Color.rgb(255,209,122) else android.graphics.Color.rgb(112,230,176))
-                v.setTextViewText(R.id.otValue,"Tổng  ${fmt(data.otActual)} người-giờ")
+                v.setTextViewText(R.id.otValue,"Số lượng  ${fmt(data.otActual)} người-giờ")
                 val otBalanceText = if(data.otBalance > 0.0001) "+${fmt(data.otBalance)} (Vượt)" else if(data.otBalance < -0.0001) "${fmt(data.otBalance)} (Còn thiếu)" else "0 (Cân bằng)"
                 v.setTextViewText(R.id.otDetail,"Tiêu chuẩn ${fmt(data.otStandard)}  ·  Balance $otBalanceText")
                 v.setTextColor(R.id.otDetail, if(data.otBalance > 0.0001) android.graphics.Color.rgb(255,125,125) else if(data.otBalance < -0.0001) android.graphics.Color.rgb(112,230,176) else android.graphics.Color.rgb(214,229,245))
