@@ -45,12 +45,21 @@ class ProductionWidgetProvider : AppWidgetProvider() {
                 v.setTextViewText(R.id.status,if(Backend.access(context)==null) "Cần đăng nhập trong ứng dụng" else "Chưa tải được dữ liệu · Chạm ↻ để thử lại")
             } else {
                 v.setTextViewText(R.id.shiftInfo,"${data.date} · ${if(data.shift=="day") "Ca ngày" else "Ca đêm"}")
-                v.setTextViewText(R.id.scanValue,"Scan ${fmt(data.scan)} / ${fmt(data.target)}")
-                v.setTextViewText(R.id.operationDetail,"Target ${if(data.target>0) "%.0f".format(data.scan/data.target*100) else "—"}% · Cần chú ý ${data.attention} Line · Bottleneck ${data.bottleneck}")
-                v.setTextViewText(R.id.manpowerValue,"Tổng ${data.total}")
-                v.setTextViewText(R.id.manpowerDetail,"Có mặt ${data.present} · Vắng ${data.absent}*")
-                v.setTextViewText(R.id.otValue,"Đăng ký ${fmt(data.otActual)} người-giờ")
-                v.setTextViewText(R.id.otDetail,"Vượt chuẩn ${data.otOver} Line · Dưới chuẩn ${data.otBelow} Line")
+                val progress = if(data.target > 0) ((data.scan / data.target) * 100).toInt().coerceIn(0, 100) else 0
+                v.setTextViewText(R.id.scanValue,"SCAN  ${fmt(data.scan)} / ${fmt(data.target)}")
+                v.setProgressBar(R.id.scanProgress,100,progress,false)
+                v.setInt(R.id.scanProgress,"setProgressTintList",android.content.res.ColorStateList.valueOf(
+                    if(progress >= 90) android.graphics.Color.rgb(57,217,138) else if(progress >= 70) android.graphics.Color.rgb(255,190,75) else android.graphics.Color.rgb(255,100,100)
+                ))
+                v.setTextViewText(R.id.operationDetail,"Đạt mục tiêu ${progress}%  ·  Cần chú ý ${data.attention} Line  ·  Nút thắt ${data.bottleneck}")
+                v.setTextViewText(R.id.manpowerValue,"Định biên  ${data.total}")
+                val manpowerDiff = data.present - data.total
+                val manpowerText = if(manpowerDiff < 0) "Thực tế ${data.present}  ·  Thiếu ${-manpowerDiff}" else if(manpowerDiff > 0) "Thực tế ${data.present}  ·  Dư +${manpowerDiff}" else "Thực tế ${data.present}  ·  Đủ định biên"
+                v.setTextViewText(R.id.manpowerDetail,manpowerText)
+                v.setTextColor(R.id.manpowerDetail, if(manpowerDiff < 0) android.graphics.Color.rgb(255,125,125) else android.graphics.Color.rgb(112,230,176))
+                v.setTextViewText(R.id.otValue,"Đăng ký  ${fmt(data.otActual)} người-giờ")
+                v.setTextViewText(R.id.otDetail,"Vượt chuẩn ${data.otOver} Line  ·  Dưới chuẩn ${data.otBelow} Line")
+                v.setTextColor(R.id.otDetail, if(data.otOver > 0 || data.otBelow > 0) android.graphics.Color.rgb(255,209,122) else android.graphics.Color.rgb(214,229,245))
                 v.setTextViewText(R.id.status,"Cập nhật: ${java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.getDefault()).format(java.util.Date())} · Chạm ↻ để làm mới")
             }
             manager.updateAppWidget(id,v)
