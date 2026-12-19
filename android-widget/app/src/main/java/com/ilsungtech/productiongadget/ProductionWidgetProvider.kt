@@ -17,6 +17,10 @@ class ProductionWidgetProvider : AppWidgetProvider() {
         ids.forEach { id -> render(context, manager, id, null) }
         enqueue(context)
     }
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: android.os.Bundle) {
+        render(context, manager, appWidgetId, null)
+        enqueue(context)
+    }
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_REFRESH) enqueue(context)
@@ -27,8 +31,25 @@ class ProductionWidgetProvider : AppWidgetProvider() {
             WorkManager.getInstance(context).enqueueUniqueWork("widget-refresh", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<RefreshWorker>().build())
         }
         fun render(context: Context, manager: AppWidgetManager, id: Int, data: Backend.Snapshot?, error: String? = null) {
-            // Keep one detailed layout so launcher size callbacks never switch the dashboard design.
+            // Keep one dashboard layout; scale typography and spacing to launcher dimensions.
             val v=RemoteViews(context.packageName,R.layout.widget_production_large)
+            val options=manager.getAppWidgetOptions(id)
+            val width=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,280).coerceAtLeast(180)
+            val height=options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,300).coerceAtLeast(220)
+            val scale=minOf(width/280f,height/300f).coerceIn(0.72f,1.15f)
+            fun font(viewId:Int, base:Float) { v.setTextViewTextSize(viewId, android.util.TypedValue.COMPLEX_UNIT_SP, base*scale) }
+            font(R.id.shiftInfo,12f)
+            font(R.id.scanValue,27f)
+            font(R.id.operationDetail,11f)
+            font(R.id.manpowerValue,25f)
+            font(R.id.manpowerDetail,12f)
+            font(R.id.otValue,23f)
+            font(R.id.otDetail,12f)
+            font(R.id.status,10f)
+            v.setViewPadding(R.id.widgetRoot,(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt())
+            v.setViewPadding(R.id.operationCard,(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt())
+            v.setViewPadding(R.id.manpowerCard,(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt())
+            v.setViewPadding(R.id.otCard,(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt(),(12*scale).toInt())
             val open=PendingIntent.getActivity(context,0,Intent(context,LoginActivity::class.java),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val refresh=PendingIntent.getBroadcast(context,1,Intent(context,ProductionWidgetProvider::class.java).setAction(ACTION_REFRESH),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val web = "https://thanh91ngt.github.io/ilsung-tech/?tab="
