@@ -26,8 +26,27 @@ function getProductionShiftNow(now=new Date()){
  return {date:d.toISOString().slice(0,10),shift:'night'};
 }
 function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prodDate').value=v.date;$('shift').value=v.shift;return v;}
-function hoursAt(cp){return cp===0?3:cp===1?6:8}function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=line.meal_minutes/60;return Math.max(0,h)}
-function target(cp,line){return cp>=2?productionGoal(line):Math.floor(line.uph*productiveHours(cp,line))}
+function hoursAt(cp){return cp===0?3:cp===1?6:8}
+function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=Number(line.meal_minutes||0)/60;if(cp>=1)h-=10/60;return Math.max(0,h)}
+function erpElapsedHoursForLine(line){
+ const rows=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name)&&r.hour_end);
+ if(!rows.length)return null;
+ const start=currentDay?.shift==='day'?8:20;
+ const elapsed=r=>{const m=String(r.hour_end).match(/^([0-9]{1,2}):([0-9]{2})/);if(!m)return -1;let mins=Number(m[1])*60+Number(m[2]);if(mins<start*60)mins+=1440;return Math.max(0,(mins-start*60)/60)};
+ return Math.max(...rows.map(elapsed).filter(v=>v>=0));
+}
+function targetHoursToNow(line,cp){
+ const erpElapsed=erpElapsedHoursForLine(line);
+ if(erpElapsed===null)return productiveHours(cp,line);
+ const elapsed=Math.min(erpElapsed,9+Number(line.ot_hours||0));
+ const baseElapsed=Math.min(elapsed,9);
+ const mealDeduction=baseElapsed>=6?Number(line.meal_minutes||0)/60:0;
+ const fixedBreakDeduction=baseElapsed>=3?10/60:0;
+ const overtimeElapsed=Math.max(0,elapsed-9);
+ const overtimeBreakDeduction=Number(line.ot_hours||0)>=2.5&&overtimeElapsed>=2.5?0.5:0;
+ return Math.max(0,elapsed-mealDeduction-fixedBreakDeduction-overtimeBreakDeduction);
+}
+function target(cp,line){return Math.floor(Number(line.uph||0)*targetHoursToNow(line,cp))}
 function productionGoalHours(line){const ot=Number(line.ot_hours||0);const meal=Number(line.meal_minutes||0)/60;const fixedBreak=10/60;const otDeduction=ot>=2.5?0.5:0;return Math.max(0,9-meal-fixedBreak+ot-otDeduction)}
 function productionGoal(line){return Math.floor(Number(line.uph||0)*productionGoalHours(line))}
 function pct(a,b){return b>0?(a/b*100):0}
