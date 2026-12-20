@@ -166,7 +166,7 @@ function render(){sortProductionLines(); $('lineRows').innerHTML=lines.map(l=>`<
 
 async function openMachinePressReport(){
  if(!currentDay){msg('Chưa chọn ngày/ca để lập báo cáo.');return}
- const choice=prompt('Chọn kỳ báo cáo Máy ép:\\n1 = Ngày đang chọn\\n2 = Tuần chứa ngày đang chọn\\n3 = Tháng chứa ngày đang chọn','1');
+ const choice=prompt('Chọn kỳ báo cáo Máy ép:\n1 = Ngày đang chọn\n2 = Tuần chứa ngày đang chọn\n3 = Tháng chứa ngày đang chọn','1');
  if(choice===null)return;const period=String(choice).trim();if(!['1','2','3'].includes(period)){msg('Lựa chọn không hợp lệ.');return}
  const base=new Date(currentDay.production_date+'T12:00:00'),fmtDate=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
  let from=new Date(base),to=new Date(base),label='NGÀY '+currentDay.production_date;
