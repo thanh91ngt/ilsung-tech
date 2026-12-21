@@ -237,8 +237,8 @@ function compareProductionLines(a,b){
 }
 function sortProductionLines(){lines.sort(compareProductionLines)}
 function isSupportProductionLineName(value){
- const name=String(value||'').trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/đ/g,'d').replace(/\\s+/g,' ');
- return name==='vp'||name==='vat lieu';
+ const name=String(value||'').trim().toLocaleLowerCase('vi').split(' ').filter(Boolean).join(' ');
+ return name==='vp'||name==='vật liệu'||name==='vat lieu';
 }
 function getDisplayProductionLines(){return lines.filter(line=>!isSupportProductionLineName(line.line_name))}
 function isDisplayProductionLineName(value){return !isSupportProductionLineName(value)}
