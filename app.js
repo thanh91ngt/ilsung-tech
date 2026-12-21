@@ -38,7 +38,8 @@ async function saveZaloSchedule(){
  }catch(e){if(status)status.textContent='Không lưu được lịch: '+e.message}
  finally{btn.disabled=false}
 }
-\nfunction updateInputKpis(){
+
+function updateInputKpis(){
  const rows=lines.map(line=>{
   let cp=2;
   for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}
