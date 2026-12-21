@@ -15,6 +15,12 @@ function parse(msg:any){
  const model=modelM?modelM[1].trim().replace(/[;,]+$/,"").slice(0,40):null;
  const num=(re:RegExp)=>{const m=text.match(re);return m?Number(m[1].replace(/\./g,"").replace(",",".")):null};
  const qty=num(/(?:thuc te|hien tai|co|tong|so luong|san luong|output|input|qty|pcs|sp|cai|san pham)\s*[:=]?\s*([0-9][0-9.,]*)/i) ?? num(/(?:laser|dmc|wlt|vswr|vision|input)\s*[:= -]*([0-9][0-9.,]*)/i);
+ const startM=text.match(/(?:thoi gian\\s*)?bat dau dung\\s*[:：]?\\s*(\\d{1,2})(?::|h)(\\d{2})/i)
+   || text.match(/(?:start(?:ed)?(?: at)?|dung luc)\\s*[:：]?\\s*(\\d{1,2})(?::|h)(\\d{2})/i);
+ const endM=text.match(/(?:thoi gian\\s*)?chay lai\\s*[:：]?\\s*(\\d{1,2})(?::|h)(\\d{2})/i)
+   || text.match(/(?:thoi gian\\s*)?(?:ket thuc|end(?: at)?)\\s*[:：]?\\s*(\\d{1,2})(?::|h)(\\d{2})/i);
+ const startClock=startM?{hour:Number(startM[1]),minute:Number(startM[2])}:null;
+ const endClock=endM?{hour:Number(endM[1]),minute:Number(endM[2])}:null;
  const incident=/stop.?line|su co|dung chuyen|hong may|loi may|may loi|machine down/.test(s);
  const manpower=/nhan luc|nhan vien|cong nhan|di lam|thieu nguoi|manpower/.test(s);
  const ot=/\bot\b|tang ca|overtime/.test(s);
@@ -24,7 +30,7 @@ function parse(msg:any){
  const hourM=text.match(/(1|2|2\.5|2,5|3|3\.5|3,5)\s*(?:h|gio)/i);
  const hour=hourM?Number(hourM[1].replace(",",".")):null;
  const stage=/laser/i.test(s)?"Laser Welding":/dmc/i.test(s)?"Test DMC":/wlt/i.test(s)?"Test WLT":/vswr/i.test(s)?"Test VSWR":/vision/i.test(s)?"Test Vision":/metalsheet/i.test(s)?"Attach Metalsheet":/press v3|dau chuyen|cuoi chuyen/i.test(s)?"Assy Press V3 (Đầu chuyền)":/input/i.test(s)?"Input":null;
- return {text,s,line,model,category,count,hour,stage,qty,incident};
+ return {text,s,line,model,category,count,hour,stage,qty,incident,startClock,endClock};
 }
 async function dayFor(at:string){
  const p=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(at));
@@ -32,6 +38,12 @@ async function dayFor(at:string){
  let date=get("year")+"-"+get("month")+"-"+get("day"),hour=Number(get("hour")),shift=(hour>=8&&hour<20)?"day":"night";
  if(shift==="night"&&hour<8){const d=new Date(date+"T12:00:00+07:00");d.setDate(d.getDate()-1);date=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
  return {date,shift,hour};
+}
+function clockDate(date:string,clock:{hour:number;minute:number},nextDay=false){
+ const d=new Date(date+"T12:00:00+07:00");
+ if(nextDay)d.setDate(d.getDate()+1);
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+ return new Date(day+"T"+String(clock.hour).padStart(2,"0")+":"+String(clock.minute).padStart(2,"0")+":00+07:00");
 }
 async function isAdmin(req0:Request){
  const auth=req0.headers.get("Authorization")||"";
@@ -65,12 +77,22 @@ async function processMessage(id:string,force:boolean,categoryOverride?:string,l
  }
  if(p.category==="incident"&&p.incident){
    if(!day.created_by)return await needs("Ngày sản xuất chưa có người tạo để ghi nhận nhật ký Stop line.",0.65);
-   const t=p.text.match(/(?:luc|at|time\s*:?|tu|tu luc|bat dau)\s*(\d{1,2})(?::|h)(\d{2})/i);
    let start=new Date(at);
-   if(t){let startDate=date;if(shift==="night"&&Number(t[1])<8){const next=new Date(date+"T12:00:00+07:00");next.setDate(next.getDate()+1);startDate=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(next)}const d=startDate+"T"+t[1].padStart(2,"0")+":"+t[2]+":00+07:00";start=new Date(d)}
+   if(p.startClock){
+     const startNextDay=shift==="night"&&p.startClock.hour<8;
+     start=clockDate(date,p.startClock,startNextDay);
+   }
+   let end:Date|null=null;
+   if(p.endClock){
+     const startMinutes=p.startClock?p.startClock.hour*60+p.startClock.minute:null;
+     const endMinutes=p.endClock.hour*60+p.endClock.minute;
+     const endNextDay=(shift==="night"&&p.endClock.hour<8)
+       || (startMinutes!==null&&endMinutes<=startMinutes);
+     end=clockDate(date,p.endClock,endNextDay);
+   }
    const cat=/nhan luc|thieu nguoi/.test(p.s)?"Thiếu nhân lực":/vat lieu|nguyen lieu/.test(p.s)?"Thiếu nguyên liệu":/chat luong|quality/.test(p.s)?"Chất lượng":/thao tac/.test(p.s)?"Thao tác":/may|laser|press|machine/.test(p.s)?"Máy móc":"Khác";
    const stage=p.stage||(/laser/.test(p.s)?"Laser Welding":/press/.test(p.s)?"Assy Press V3 (Đầu chuyền)":"Khác");
-   const created=await req("perf_issues?select=id","POST",{day_id:day.id,line_name:line.line_name,stage_name:stage,category:cat,description:p.text,started_at:start.toISOString(),ended_at:null,affected_qty:0,status:"open",created_by:day.created_by||undefined},"return=representation");
+   const created=await req("perf_issues?select=id","POST",{day_id:day.id,line_name:line.line_name,stage_name:stage,category:cat,description:p.text,started_at:start.toISOString(),ended_at:end?end.toISOString():null,affected_qty:0,status:end?"resolved":"open",created_by:day.created_by||undefined},"return=representation");
    const rid=created?.[0]?.id;if(!rid)throw new Error("Không tạo được Stop line");
    await req("zalo_inbound_messages?id=eq."+encodeURIComponent(id),"PATCH",{category:"incident",confidence:0.97,requires_review:false,review_status:"approved",parse_status:"auto_applied",applied_table:"perf_issues",applied_record_id:rid,processing_error:null});
    return {status:"auto_applied",table:"perf_issues",id:rid};
