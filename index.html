@@ -1295,22 +1295,48 @@ main table td textarea,
  #app [data-tab="otstandard"] .tablewrap>table{min-width:760px!important}
 }
 
-/* Mobile OT: present every duration and all three values without horizontal scrolling */
-@media(max-width:650px){
- #app [data-tab="otstandard"] .tablewrap{overflow:visible!important}
- #app [data-tab="otstandard"] table{display:block!important;width:100%!important;min-width:0!important}
- #app [data-tab="otstandard"] table thead{display:none!important}
- #app [data-tab="otstandard"] table tbody#otRows{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
- #app [data-tab="otstandard"] table tbody#otRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;background:#f4f8fc;border:1px solid #d8e3ef;border-radius:12px;box-shadow:0 2px 7px #17324d0c}
- #app [data-tab="otstandard"] table tbody#otRows td{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;min-width:0;padding:8px 9px;border:1px solid #e1e8f0;border-radius:8px;background:#fff!important;text-align:left;white-space:normal;font-size:12px}
- #app [data-tab="otstandard"] table tbody#otRows td:before{content:attr(data-mobile-label);display:block;color:#61758b;font-size:10px;line-height:1.25;font-weight:750}
- #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="line"]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;background:#eaf2fb!important;color:#12385d;font-size:15px;padding:11px}
- #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="line"]:before{content:"LINE";margin-right:8px;color:#61758b;font-size:10px}
- #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="note"]{grid-column:1/-1}
- #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="note"] textarea{width:100%;min-width:0;min-height:54px}
- #app [data-tab="otstandard"] table tbody#otRows td input[type="number"]{width:100%!important;min-width:0!important;max-width:100%;text-align:center}
- #app [data-tab="otstandard"] table tbody#otRows td .balance-negative,
- #app [data-tab="otstandard"] table tbody#otRows td .balance-positive{font-size:14px}
+/* OT table on phones: retain the real table and scroll horizontally. */
+@media(max-width:900px){
+ #app [data-tab="otstandard"] .tablewrap{
+   display:block!important;width:calc(100% - 16px)!important;max-width:100%!important;
+   margin:8px!important;overflow-x:auto!important;overflow-y:visible!important;
+   -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+   scrollbar-width:thin!important;scrollbar-color:#7893ad #e8eef4!important;
+   touch-action:pan-x pan-y!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table{
+   display:table!important;width:max-content!important;min-width:1680px!important;
+   max-width:none!important;table-layout:auto!important;border-collapse:separate!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table thead{display:table-header-group!important}
+ #app [data-tab="otstandard"] .tablewrap>table tbody#otRows{display:table-row-group!important}
+ #app [data-tab="otstandard"] .tablewrap>table tbody#otRows tr{display:table-row!important;height:auto!important;padding:0!important}
+ #app [data-tab="otstandard"] .tablewrap>table th,
+ #app [data-tab="otstandard"] .tablewrap>table td{
+   display:table-cell!important;min-width:88px!important;max-width:none!important;
+   padding:8px 7px!important;font-size:12px!important;line-height:1.3!important;
+   white-space:normal!important;overflow-wrap:normal!important;vertical-align:middle!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table thead th{min-width:88px!important}
+ #app [data-tab="otstandard"] .tablewrap>table thead th:first-child,
+ #app [data-tab="otstandard"] .tablewrap>table tbody td:first-child{
+   position:sticky!important;left:0!important;z-index:6!important;
+   min-width:105px!important;width:105px!important;background:#eaf1f7!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table thead th:first-child{
+   z-index:12!important;background:#244766!important;color:#fff!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table tbody td input[type="number"],
+ #app [data-tab="otstandard"] .tablewrap>table tbody td input:not([type]){
+   width:72px!important;min-width:64px!important;max-width:84px!important;
+   height:34px!important;min-height:34px!important;padding:5px!important;
+   font-size:13px!important;text-align:center!important;box-sizing:border-box!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table tbody td textarea.resource-note{
+   width:230px!important;min-width:210px!important;max-width:260px!important;
+   min-height:58px!important;height:58px!important;font-size:12px!important;
+ }
+ #app [data-tab="otstandard"] .tablewrap>table tbody td:before{content:none!important;display:none!important}
 }
 </style>
 </body></html>
