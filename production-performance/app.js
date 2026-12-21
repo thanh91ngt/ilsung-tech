@@ -1150,12 +1150,12 @@ function otFieldForHours(hours){
  const map=[{h:1,k:'1'},{h:2,k:'2'},{h:2.5,k:'25'},{h:3,k:'3'},{h:3.5,k:'35'}];
  return map.find(x=>Math.abs(x.h-n)<0.001)?.k||null;
 }
-// OT summary is measured in clock-hours, not person-hours.
-// Each Line contributes each configured OT duration once, regardless of headcount.
+// OT summary is measured in total person-hours.
+// Each registered/standard headcount is multiplied by its OT duration.
 function sumOTHoursByLevel(data,prefix){
  const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
  return Object.entries(weights).reduce((sum,[key,hours])=>
-  sum+(Number(data?.[prefix+key]||0)>0?hours:0),0);
+  sum+(Math.max(0,Number(data?.[prefix+key]||0))*hours),0);
 }
 function manpowerActualTotal(lineId){
  const d=manpowerData.get(lineId)||{};
