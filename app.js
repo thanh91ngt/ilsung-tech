@@ -381,7 +381,7 @@ function installLowestLineWarnings(){
  applyLowestLineWarnings();
 }
 
-function renderShiftOverview(){const box=$('overviewKpis');if(!box)return;if(!currentDay){$('overviewStatus').textContent='Chưa có ca sản xuất được mở.';return}const shiftName=currentDay.shift==='day'?'Ca ngày':'Ca đêm';$('overviewShiftLabel').textContent=currentDay.production_date+' · '+shiftName+' · Tổng hợp theo dữ liệu đã nhập';const rows=getDisplayProductionLines().map(line=>{let cp=2;for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}const c=line.checkpoints[cp]||{},erpScan=erpOutputForLine(line.line_name);const scan=erpScan===null?0:Number(erpScan);return{line,target:target(cp,line),scan,forecast:forecastFromErp(line,scan)}});const sum=k=>rows.reduce((v,r)=>v+Number(r[k]||0),0),tt=sum('target'),ts=sum('scan'),warnings=analyzeLineWarnings(),open=(lastIssueRows||[]).filter(x=>x.status!=='resolved'),risk=rows.filter(r=>r.forecast<productionGoal(r.line)).length;box.innerHTML=[['Tổng Scan',fmt(ts),'Scan ERP tại mốc cập nhật mới nhất'],['Tổng Target hiện tại',fmt(tt),'Tổng Target theo dữ liệu ERP mới nhất của từng Line'],['% đạt Target',tt?fmt(ts/tt*100)+'%':'—','So sánh Tổng Scan với Tổng Target hiện tại'],['Line sản xuất',fmt(rows.length),'Ngày/ca đang mở'],['Line cần chú ý',fmt(new Set([...open.map(x=>x.line_name),...rows.filter(r=>r.forecast<productionGoal(r.line)).map(r=>r.line.line_name)]).size),'Nguy cơ Target / Stop line']].map(x=>'<div class="kpi"><div class="kpi-label">'+x[0]+'</div><div class="kpi-value">'+x[1]+'</div><div class="kpi-note">'+x[2]+'</div></div>').join('');$('overviewLineCount').textContent=rows.length+' Line';$('overviewLineRows').innerHTML=rows.length?rows.map(r=>{const p=r.target?pct(r.scan,r.target):0,n=warnings.get(String(r.line.line_name||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ')),bad=r.forecast<productionGoal(r.line);return '<tr><td><b>'+esc(r.line.line_name)+'</b></td><td>'+fmt(r.target)+'</td><td>'+fmt(r.scan)+'</td><td>'+(r.target?fmt(p)+'%':'—')+'</td><td>'+fmt(r.forecast)+'</td><td class="'+(n&&n.severity>=3?'overview-status-bad':bad?'overview-status-warn':'overview-status-good')+'">'+(n?(n.severity>=3?'Cần xử lý':'Cần theo dõi'):bad?'Có nguy cơ thiếu':'Theo kế hoạch')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có Line trong ca này.</td></tr>';const stopRoot=$('overviewStopline'),stopUnresolved=open.length,stopDone=(lastIssueRows||[]).filter(x=>x.status==='resolved').length,stopTotal=(lastIssueRows||[]).length;if(stopRoot){stopRoot.classList.toggle('has-open',stopUnresolved>0);$('overviewStopTotal').textContent=fmt(stopTotal);$('overviewStopDone').textContent=fmt(stopDone);$('overviewStopUnresolved').textContent=fmt(stopUnresolved);stopRoot.querySelector('.overview-stopline-head b').textContent=stopUnresolved?stopUnresolved+' Stop line chưa xử lý xong':'Không có Stop line tồn đọng';$('overviewStopFoot').textContent=stopUnresolved?'Ưu tiên kiểm tra: '+[...new Set(open.slice(0,3).map(x=>x.line_name))].map(esc).join(' · '):'Tình trạng ổn định · Không có Stop line tồn đọng';}const alerts=[];if(open.length)alerts.push('<div class="overview-alert danger">'+open.length+' Stop line chưa được xử lý xong. Xem chi tiết tại tab Stop line.</div>');if(risk)alerts.push('<div class="overview-alert warning">'+risk+' Line có dự kiến cuối ca thấp hơn mục tiêu kế hoạch.</div>');warnings.forEach((w,n)=>{if(alerts.length<7)alerts.push('<div class="overview-alert '+(w.severity>=3?'danger':'warning')+'"><b>'+esc(n)+'</b>: '+esc(w.reasons.join(' · '))+'</div>')});$('overviewAlerts').innerHTML=alerts.join('')||'<div class="overview-alert">Chưa phát hiện cảnh báo nổi bật.</div>';const stages=rows.map(r=>({line:r.line.line_name,a:analyzeStages(r.line)})).filter(x=>x.a?.candidate&&x.a.maxGap>0).sort((a,b)=>b.a.maxGap-a.a.maxGap).slice(0,6);$('overviewStages').innerHTML=stages.length?stages.map(x=>'<div class="overview-alert warning"><b>'+esc(x.line)+'</b> · Nghi ngờ ùn hàng tại <b>'+esc(x.a.candidate)+'</b> · Chênh lệch '+fmt(x.a.maxGap)+'</div>').join(''):'<div class="overview-alert">Chưa có đủ dữ liệu công đoạn để xác định vị trí nghi ngờ ùn hàng.</div>';$('overviewStatus').textContent='Tổng hợp từ ngày/ca đang mở; dữ liệu cập nhật sau khi tải hoặc lưu.'}
+function renderShiftOverview(){const box=$('overviewKpis');if(!box)return;if(!currentDay){$('overviewStatus').textContent='Chưa có ca sản xuất được mở.';return}const shiftName=currentDay.shift==='day'?'Ca ngày':'Ca đêm';$('overviewShiftLabel').textContent=currentDay.production_date+' · '+shiftName+' · Tổng hợp theo dữ liệu đã nhập';const rows=getDisplayProductionLines().map(line=>{let cp=2;for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}const c=line.checkpoints[cp]||{},erpScan=erpOutputForLine(line.line_name);const scan=erpScan===null?0:Number(erpScan);return{line,target:target(cp,line),scan,forecast:forecastFromErp(line,scan)}});const sum=k=>rows.reduce((v,r)=>v+Number(r[k]||0),0),tt=sum('target'),ts=sum('scan'),warnings=analyzeLineWarnings(),open=(lastIssueRows||[]).filter(x=>x.status!=='resolved'),risk=rows.filter(r=>r.forecast<productionGoal(r.line)).length;box.innerHTML=[['Tổng Scan',fmt(ts),'Scan ERP tại mốc cập nhật mới nhất'],['Tổng Target hiện tại',fmt(tt),'Tổng Target theo dữ liệu ERP mới nhất của từng Line'],['% đạt Target',tt?fmt(ts/tt*100)+'%':'—','So sánh Tổng Scan với Tổng Target hiện tại'],['Line sản xuất',fmt(rows.length),'Ngày/ca đang mở'],['Line cần chú ý',fmt(new Set([...open.map(x=>x.line_name),...rows.filter(r=>r.forecast<productionGoal(r.line)).map(r=>r.line.line_name)]).size),'Nguy cơ Target / Stop line']].map(x=>'<div class="kpi"><div class="kpi-label">'+x[0]+'</div><div class="kpi-value">'+x[1]+'</div><div class="kpi-note">'+x[2]+'</div></div>').join('');$('overviewLineCount').textContent=rows.length+' Line';$('overviewLineRows').innerHTML=rows.length?rows.map(r=>{const p=r.target?pct(r.scan,r.target):0,n=warnings.get(String(r.line.line_name||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ')),bad=r.forecast<productionGoal(r.line);return '<tr><td><b>'+esc(r.line.line_name)+'</b></td><td>'+fmt(r.target)+'</td><td>'+fmt(r.scan)+'</td><td>'+(r.target?fmt(p)+'%':'—')+'</td><td>'+fmt(r.forecast)+'</td><td class="'+(n&&n.severity>=3?'overview-status-bad':bad?'overview-status-warn':'overview-status-good')+'">'+(n?(n.severity>=3?'Cần xử lý':'Cần theo dõi'):bad?'Có nguy cơ thiếu':'Theo kế hoạch')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có Line trong ca này.</td></tr>';const stopRoot=$('overviewStopline'),stopUnresolved=open.length,stopDone=(lastIssueRows||[]).filter(x=>x.status==='resolved').length,stopTotal=(lastIssueRows||[]).length;if(stopRoot){stopRoot.classList.toggle('has-open',stopUnresolved>0);$('overviewStopTotal').textContent=fmt(stopTotal);$('overviewStopDone').textContent=fmt(stopDone);$('overviewStopUnresolved').textContent=fmt(stopUnresolved);stopRoot.querySelector('.overview-stopline-head b').textContent=stopUnresolved?stopUnresolved+' Stop line chưa xử lý xong':'Không có Stop line tồn đọng';$('overviewStopFoot').textContent=stopUnresolved?'Ưu tiên kiểm tra: '+[...new Set(open.slice(0,3).map(x=>x.line_name))].map(esc).join(' · '):'Tình trạng ổn định · Không có Stop line tồn đọng';}const alerts=[];if(open.length)alerts.push('<div class="overview-alert danger">'+open.length+' Stop line chưa được xử lý xong. Xem chi tiết tại tab Stop line.</div>');if(risk)alerts.push('<div class="overview-alert warning">'+risk+' Line có dự kiến cuối ca thấp hơn mục tiêu kế hoạch.</div>');warnings.forEach((w,n)=>{if(alerts.length<7)alerts.push('<div class="overview-alert '+(w.severity>=3?'danger':'warning')+'"><b>'+esc(n)+'</b>: '+esc(w.reasons.join(' · '))+'</div>')});$('overviewAlerts').innerHTML=alerts.join('')||'<div class="overview-alert">Chưa phát hiện cảnh báo nổi bật.</div>';const stages=rows.map(r=>({line:r.line,a:analyzeStages(r.line),summary:stageAnalysisSummary(r.line)})).filter(x=>x.summary.priority>0).sort((a,b)=>b.summary.priority-a.summary.priority||b.a.maxGap-a.a.maxGap).slice(0,6);$('overviewStages').innerHTML=stages.length?stages.map(x=>'<div class="overview-alert '+(x.summary.priority>=3?'danger':'warning')+'"><b>'+esc(x.line)+'</b> · '+esc(x.summary.text)+'</div>').join(''):'<div class="overview-alert">Chưa phát hiện chênh lệch đáng chú ý hoặc chưa có dữ liệu công đoạn.</div>';$('overviewStatus').textContent='Tổng hợp từ ngày/ca đang mở; dữ liệu cập nhật sau khi tải hoặc lưu.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function ensureDay(){let d=$('prodDate').value,shift=$('shift').value;if(!d)return null;let {data,error}=await sb.from('perf_days').select('*').eq('production_date',d).eq('shift',shift).maybeSingle();if(error)throw error;if(!data){if(isViewerUser)return null;let r=await sb.from('perf_days').insert({production_date:d,shift}).select().single();if(r.error)throw r.error;data=r.data}return data}
 async function loadDay(){
@@ -715,22 +715,58 @@ function renderStagePanel(){
  renderStageFlow();updateProductionManager();updateProductionRecovery();applyAllTabLocks();
 }
 function analyzeStages(line){
- // Chỉ so sánh hai công đoạn LIỀN KỀ trong quy trình gốc.
- // Không nén danh sách công đoạn thiếu dữ liệu, tránh ghép nhầm và tạo Pending giả.
+ // Chỉ kết luận tích lũy tại hai công đoạn liền kề có số liệu.
+ // Các cặp cách nhau bởi công đoạn chưa nhập chỉ được báo là chênh lệch tổng,
+ // tuyệt đối không gán nhầm vị trí nghẽn cho công đoạn phía sau.
  const values=productionStages.map(name=>{
   const raw=line.stageActuals?.[name];
   return raw===null||raw===undefined||raw===''||!Number.isFinite(Number(raw))
-   ?null:{name,value:Math.max(0,Number(raw))};
+   ?null:{name,value:Math.max(0,Number(raw)),index:productionStages.indexOf(name)};
  });
- const known=values.filter(Boolean),pairs=[];
+ const known=values.filter(Boolean),pairs=[],aggregatePairs=[];
  for(let i=0;i<productionStages.length-1;i++){
   const upstream=values[i],downstream=values[i+1];
   if(!upstream||!downstream)continue;
   const gap=upstream.value-downstream.value;
-  pairs.push({upstream:upstream.name,downstream:downstream.name,input:upstream.value,output:downstream.value,gap,conversion:upstream.value>0?downstream.value/upstream.value*100:null});
+  const ratio=upstream.value>0?gap/upstream.value:0;
+  const positiveLimit=Math.max(50,upstream.value*.15);
+  const negativeLimit=Math.max(50,downstream.value*.15);
+  const status=gap>=positiveLimit?'accumulation':gap<=-negativeLimit?'downstream_ahead':'balanced';
+  pairs.push({upstream:upstream.name,downstream:downstream.name,input:upstream.value,output:downstream.value,gap,ratio,conversion:upstream.value>0?downstream.value/upstream.value*100:null,status,threshold:gap>=0?positiveLimit:negativeLimit,adjacent:true});
  }
- const buildup=pairs.filter(p=>p.gap>0).sort((a,b)=>b.gap-a.gap);
- return {pairs,candidate:buildup[0]?.downstream||null,maxGap:buildup[0]?.gap||0,count:known.length,knownStages:known.map(x=>x.name)};
+ for(let i=0;i<known.length-1;i++){
+  const upstream=known[i],downstream=known[i+1];
+  if(downstream.index===upstream.index+1)continue;
+  const gap=upstream.value-downstream.value;
+  aggregatePairs.push({upstream:upstream.name,downstream:downstream.name,input:upstream.value,output:downstream.value,gap,skippedStages:productionStages.slice(upstream.index+1,downstream.index),adjacent:false,status:'aggregate_only'});
+ }
+ const buildup=pairs.filter(p=>p.status==='accumulation').sort((a,b)=>b.ratio-a.ratio||b.gap-a.gap);
+ const candidate=buildup[0]||null;
+ const input=values[0]?.value??null,scan=values[values.length-1]?.value??null;
+ return {
+  pairs,aggregatePairs,candidate:candidate?.downstream||null,maxGap:candidate?.gap||0,
+  candidatePair:candidate,accumulationCount:buildup.length,count:known.length,
+  knownStages:known.map(x=>x.name),missingStages:productionStages.filter((name,i)=>!values[i]),
+  input,scan,netLineGap:input!==null&&scan!==null?input-scan:null
+ };
+}
+function stageAnalysisSummary(line){
+ const a=analyzeStages(line);
+ if(a.candidatePair){
+  const p=a.candidatePair;
+  return {priority:3,text:'Nghi ngờ tích lũy giữa '+p.upstream+' → '+p.downstream+': +'+fmt(p.gap)+' ('+fmt(p.ratio*100)+'%). Cần xác minh WIP và theo dõi lặp lại.'};
+ }
+ const prePress=a.aggregatePairs.find(p=>p.upstream==='Input'&&p.downstream==='Assy Press V3 (Cuối chuyền)');
+ const pressToScan=a.aggregatePairs.find(p=>p.upstream==='Assy Press V3 (Cuối chuyền)'&&p.downstream==='Scan');
+ if(prePress){
+  const steps=prePress.skippedStages.length;
+  let text='Input '+fmt(prePress.input)+' → Assy Press V3 (Cuối chuyền) '+fmt(prePress.output)+': lệch '+(prePress.gap>0?'+':'')+fmt(prePress.gap)+' qua '+steps+' công đoạn trung gian; chưa thể xác định chính xác công đoạn nghẽn.';
+  if(pressToScan&&pressToScan.gap<0)text+=' Scan cao hơn máy ép '+fmt(Math.abs(pressToScan.gap))+'; cần kiểm tra WIP đầu kỳ và mốc ghi nhận.';
+  return {priority:2,text};
+ }
+ if(a.pairs.length)return {priority:1,text:'Có dữ liệu '+a.pairs.length+' cặp công đoạn liền kề; chưa có chênh lệch vượt ngưỡng cảnh báo.'};
+ if(a.count)return {priority:0,text:'Mới có '+a.count+'/'+productionStages.length+' công đoạn có số liệu; chưa đủ dữ liệu để xác định điểm nghẽn.'};
+ return {priority:0,text:'Chưa có dữ liệu công đoạn.'};
 }
 async function saveStageActuals(){
  const button=$('saveStageActuals'),status=$('stageStatus');
@@ -760,42 +796,51 @@ async function saveStageActuals(){
  finally{if(button)button.disabled=isTabLocked('stages')||isViewerUser}
 }
 function renderStageFlow(){
- const records=[];
- lines.forEach(l=>{const a=analyzeStages(l);a.pairs.forEach(p=>records.push({line:l.line_name,...p}))});
- records.sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)||b.gap-a.gap);
- const buildup=records.filter(r=>r.gap>0),starve=records.filter(r=>r.gap<0);
- $('stageFlowRows').innerHTML=records.length?records.map(r=>{
-  const issue=r.gap>0
-   ?'Kiểm tra ngay đầu vào/Pending tại '+esc(r.downstream)+'; đối chiếu hàng chờ từ '+esc(r.upstream)
-   :r.gap<0
-    ?'Kiểm tra tồn WIP đầu kỳ, hàng chuyển từ ca trước và thời điểm ghi nhận tại '+esc(r.downstream)
-    :'Không phát hiện chênh lệch';
-  return '<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+issue+'</td></tr>';
- }).join(''):'<tr><td colspan="7" class="muted">Cần nhập sản lượng của ít nhất hai công đoạn liền kề trên cùng Line.</td></tr>';
- applyRankedRowStyle('stageFlowRows',records.map(r=>r.gap>0?severityFromPositiveGap(r.gap,100):r.gap<0?1:0));
- const top=buildup[0];
- $('stageFlowKpis').innerHTML='<div class="kpi">Vị trí ưu tiên kiểm tra<b class="negative">'+(top?esc(top.line):'—')+'</b><span class="muted">'+(top?esc(top.upstream)+' → '+esc(top.downstream)+' · Pending '+fmt(top.gap):'Chưa có dữ liệu lệch công đoạn')+'</span></div><div class="kpi">Pending lớn nhất<b class="negative">'+fmt(top?.gap||0)+'</b><span class="muted">'+(top?'Tập trung kiểm tra đầu vào '+esc(top.downstream):'Không có Pending dương')+'</span></div><div class="kpi">Cặp đầu ra vượt đầu vào<b>'+starve.length+'</b><span class="muted">Kiểm tra WIP đầu kỳ/luân chuyển ca</span></div><div class="kpi">Line được phân tích<b>'+new Set(records.map(r=>r.line)).size+'</b><span class="muted">Có dữ liệu hai công đoạn liền kề</span></div>';
- const byLine=new Map();
- lines.forEach(l=>{
-  const pairs=analyzeStages(l).pairs;
-  const issues=pairs.filter(p=>p.gap!==0).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
-  if(issues.length)byLine.set(l.line_name,{line:l.line_name,issues,max:issues[0],pending:issues.filter(p=>p.gap>0).reduce((n,p)=>n+p.gap,0)});
- });
- const lineIssues=[...byLine.values()].sort((a,b)=>Math.abs(b.max.gap)-Math.abs(a.max.gap));
- $('stageIssueBanner').innerHTML=lineIssues.length
-  ?'<div style="font-weight:700;margin:0 0 8px">VỊ TRÍ CÔNG ĐOẠN CẦN KIỂM TRA · Nhấn vào Line để xem chi tiết</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">'+lineIssues.map(x=>'<button type="button" class="secondary stage-issue-card" data-stage-line="'+esc(x.line)+'" style="text-align:left;white-space:normal;border-left:4px solid '+(x.max.gap>0?'#e36b5d':'#d6a84b')+'"><b>'+esc(x.line)+'</b><br><span>'+(x.issues.length)+' vị trí lệch</span><br><strong class="'+(x.max.gap>0?'negative':'positive')+'">'+(x.max.gap>0?'+':'')+fmt(x.max.gap)+'</strong><br><small>'+esc(x.max.upstream)+' → '+esc(x.max.downstream)+'</small></button>').join('')+'</div>'
-  :'<div class="muted">Chưa phát hiện chênh lệch giữa các công đoạn có dữ liệu.</div>';
+ const analyses=lines.map(line=>({line:line.line_name,analysis:analyzeStages(line),source:line}));
+ const direct=analyses.flatMap(x=>x.analysis.pairs.map(p=>({line:x.line,...p})));
+ const aggregate=analyses.flatMap(x=>x.analysis.aggregatePairs.map(p=>({line:x.line,...p})));
+ direct.sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
+ aggregate.sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
+ const rows=[...direct,...aggregate];
+ $('stageFlowRows').innerHTML=rows.length?rows.map(r=>{
+  const isAggregate=!r.adjacent;
+  let issue;
+  if(isAggregate)issue='Chênh lệch tổng qua '+r.skippedStages.length+' công đoạn chưa có số liệu; không dùng để kết luận vị trí nghẽn.';
+  else if(r.status==='accumulation')issue='Nghi ngờ tích lũy WIP giữa hai công đoạn liền kề; cần kiểm tra tồn thực tế và xác nhận ở lần cập nhật tiếp theo.';
+  else if(r.status==='downstream_ahead')issue='Đầu ra lớn hơn đầu vào; kiểm tra WIP đầu kỳ, hàng chuyển ca hoặc mốc cập nhật không đồng nhất.';
+  else issue='Chênh lệch nằm trong ngưỡng theo dõi.';
+  return '<tr><td>'+esc(r.line)+'</td><td>'+esc(r.upstream)+(isAggregate?' <small>(tổng tuyến)</small>':'')+'</td><td>'+esc(r.downstream)+'</td><td>'+fmt(r.input)+'</td><td>'+fmt(r.output)+'</td><td class="'+(r.gap>0?'negative':r.gap<0?'positive':'')+'">'+(r.gap>0?'+':'')+fmt(r.gap)+'</td><td>'+issue+'</td></tr>';
+ }).join(''):'<tr><td colspan="7" class="muted">Chưa đủ dữ liệu của hai công đoạn liền kề. Hãy nhập sản lượng từng công đoạn để hệ thống xác định đúng vị trí tích lũy.</td></tr>';
+ applyRankedRowStyle('stageFlowRows',rows.map(r=>!r.adjacent?0:r.status==='accumulation'?(r.ratio>=.3?3:r.ratio>=.2?2:1):r.status==='downstream_ahead'?1:0));
+ const candidateLines=analyses.filter(x=>x.analysis.candidatePair);
+ const aggregateLines=analyses.filter(x=>x.analysis.aggregatePairs.length);
+ const missingLines=analyses.filter(x=>x.analysis.count<productionStages.length);
+ $('stageFlowKpis').innerHTML=
+  '<div class="kpi">Cặp liền kề đủ dữ liệu<b>'+direct.length+'</b><span class="muted">Được phép đánh giá tích lũy tại chỗ</span></div>'+
+  '<div class="kpi">Line nghi ngờ tích lũy<b class="negative">'+candidateLines.length+'</b><span class="muted">Đã vượt ngưỡng 50 sản phẩm và 15%</span></div>'+
+  '<div class="kpi">Line chỉ có chênh lệch tổng<b>'+aggregateLines.length+'</b><span class="muted">Không gán nhầm thành điểm nghẽn</span></div>'+
+  '<div class="kpi">Line thiếu dữ liệu công đoạn<b>'+missingLines.length+'</b><span class="muted">Cần cập nhật đủ công đoạn để kết luận</span></div>';
+ const cards=analyses.map(x=>{
+  const a=x.analysis;
+  if(a.candidatePair)return {line:x.line,priority:3,text:'Tích lũy nghi vấn: '+a.candidatePair.upstream+' → '+a.candidatePair.downstream+' · +'+fmt(a.candidatePair.gap)+' ('+fmt(a.candidatePair.ratio*100)+'%)',details:a};
+  const summary=stageAnalysisSummary(x.source);
+  return summary.priority>0?{line:x.line,priority:summary.priority,text:summary.text,details:a}:null;
+ }).filter(Boolean).sort((a,b)=>b.priority-a.priority).slice(0,8);
+ const byLine=new Map(cards.map(x=>[x.line,x]));
+ $('stageIssueBanner').innerHTML=cards.length
+  ?'<div style="font-weight:700;margin:0 0 8px">KẾT QUẢ PHÂN TÍCH · Chỉ kết luận điểm nghi vấn khi đủ dữ liệu liền kề</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+cards.map(x=>'<button type="button" class="secondary stage-issue-card" data-stage-line="'+esc(x.line)+'" style="text-align:left;white-space:normal;border-left:4px solid '+(x.priority>=3?'#e36b5d':x.priority===2?'#d6a84b':'#64748b')+'"><b>'+esc(x.line)+'</b><br><span>'+esc(x.text)+'</span></button>').join('')+'</div>'
+  :'<div class="muted">Chưa có chênh lệch đáng chú ý. Cần tiếp tục cập nhật dữ liệu cùng kỳ.</div>';
  $('stageIssueBanner').querySelectorAll('[data-stage-line]').forEach(btn=>btn.addEventListener('click',()=>{
   const x=byLine.get(btn.dataset.stageLine);if(!x)return;
-  const detail=$('stageIssueDetail');
-  detail.classList.remove('hidden');
-  detail.innerHTML='<div class="toolbar" style="justify-content:space-between"><h3>Chi tiết vấn đề · '+esc(x.line)+'</h3><button type="button" class="secondary" id="closeStageIssueDetail">Đóng</button></div><p class="muted">Các cặp công đoạn được sắp xếp theo mức chênh lệch tuyệt đối. Cần đối chiếu số liệu thực tế tại vị trí được nêu.</p><div class="tablewrap"><table style="min-width:650px"><thead><tr><th>Công đoạn trước</th><th>Vị trí cần kiểm tra</th><th>Đầu vào</th><th>Đầu ra</th><th>Chênh lệch</th><th>Hành động</th></tr></thead><tbody>'+x.issues.map(p=>'<tr><td>'+esc(p.upstream)+'</td><td><b>'+esc(p.downstream)+'</b></td><td>'+fmt(p.input)+'</td><td>'+fmt(p.output)+'</td><td class="'+(p.gap>0?'negative':'positive')+'">'+(p.gap>0?'+':'')+fmt(p.gap)+'</td><td>'+(p.gap>0?'Kiểm tra Pending tại '+esc(p.downstream):'Kiểm tra WIP đầu kỳ và luân chuyển tại '+esc(p.downstream))+'</td></tr>').join('')+'</tbody></table></div>';
+  const detail=$('stageIssueDetail');detail.classList.remove('hidden');
+  const directRows=x.details.pairs.map(p=>'<tr><td>'+esc(p.upstream)+'</td><td>'+esc(p.downstream)+'</td><td>'+fmt(p.input)+'</td><td>'+fmt(p.output)+'</td><td class="'+(p.gap>0?'negative':p.gap<0?'positive':'')+'">'+(p.gap>0?'+':'')+fmt(p.gap)+'</td><td>'+(p.status==='accumulation'?'Nghi ngờ tích lũy WIP':p.status==='downstream_ahead'?'Kiểm tra WIP đầu kỳ/mốc giờ':'Trong ngưỡng')+'</td></tr>').join('');
+  const aggregateRows=x.details.aggregatePairs.map(p=>'<tr><td>'+esc(p.upstream)+'</td><td>'+esc(p.downstream)+'</td><td>'+fmt(p.input)+'</td><td>'+fmt(p.output)+'</td><td class="'+(p.gap>0?'negative':p.gap<0?'positive':'')+'">'+(p.gap>0?'+':'')+fmt(p.gap)+'</td><td>Chênh lệch tổng qua '+p.skippedStages.length+' công đoạn trung gian; không kết luận điểm nghẽn.</td></tr>').join('');
+  detail.innerHTML='<div class="toolbar" style="justify-content:space-between"><h3>Chi tiết phân tích · '+esc(x.line)+'</h3><button type="button" class="secondary" id="closeStageIssueDetail">Đóng</button></div><p class="muted">Chỉ cặp liền kề mới được dùng để đánh giá tích lũy WIP. Chênh lệch qua các công đoạn bị thiếu dữ liệu chỉ là số tổng hợp.</p><div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Công đoạn trước</th><th>Công đoạn sau</th><th>Đầu vào</th><th>Đầu ra</th><th>Chênh lệch</th><th>Đánh giá</th></tr></thead><tbody>'+directRows+aggregateRows+'</tbody></table></div><p class="muted">Công đoạn chưa có dữ liệu: '+esc(x.details.missingStages.join(', ')||'Không có')+'</p>';
   $('closeStageIssueDetail').addEventListener('click',()=>detail.classList.add('hidden'));
   detail.scrollIntoView({behavior:'smooth',block:'nearest'});
  }));
- $('stageStatus').textContent=erpStageSourceStatus+' Chênh lệch dương = sản lượng công đoạn trước lớn hơn công đoạn sau, có thể phát sinh Pending bán thành phẩm. Chênh lệch âm = công đoạn sau đang dùng nhiều hơn sản lượng công đoạn trước trong kỳ; cần đối chiếu tồn đầu kỳ.';
+ $('stageStatus').textContent=erpStageSourceStatus+' Quy tắc: chỉ so sánh công đoạn liền kề; ngưỡng nghi ngờ tích lũy là từ 50 sản phẩm và 15% đầu vào. Chênh lệch dương chưa đủ để khẳng định bottleneck nếu chưa xác nhận WIP thực tế và xu hướng qua nhiều lần cập nhật.';
 }
-
 function latestEligibleCheckpointIndex(){
  const now=new Date();
  const selectedDate=currentDay?.production_date||$('prodDate')?.value;
