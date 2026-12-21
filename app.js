@@ -236,9 +236,12 @@ function compareProductionLines(a,b){
  return productionLineCollator.compare(x.name,y.name);
 }
 function sortProductionLines(){lines.sort(compareProductionLines)}
+function normalizeProductionLineKey(value){
+ return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(/[.:_-]+$/,'');
+}
 function isSupportProductionLineName(value){
- const name=String(value||'').trim().toLocaleLowerCase('vi').split(' ').filter(Boolean).join(' ');
- return name==='vp'||name==='vật liệu'||name==='vat lieu';
+ const name=normalizeProductionLineKey(value);
+ return name==='vp'||name==='vat lieu';
 }
 function getDisplayProductionLines(){return lines.filter(line=>!isSupportProductionLineName(line.line_name))}
 function isDisplayProductionLineName(value){return !isSupportProductionLineName(value)}
@@ -712,12 +715,18 @@ function renderStagePanel(){
  renderStageFlow();updateProductionManager();updateProductionRecovery();applyAllTabLocks();
 }
 function analyzeStages(line){
- const known=productionStages.map(name=>({name,value:line.stageActuals?.[name]}))
-  .filter(x=>x.value!==null&&x.value!==undefined&&x.value!==''&&Number.isFinite(Number(x.value)))
-  .map(x=>({...x,value:Number(x.value)}));
- const pairs=[];
- for(let i=0;i<known.length-1;i++){
-  const upstream=known[i],downstream=known[i+1],gap=upstream.value-downstream.value;
+ // Chỉ so sánh hai công đoạn LIỀN KỀ trong quy trình gốc.
+ // Không nén danh sách công đoạn thiếu dữ liệu, tránh ghép nhầm và tạo Pending giả.
+ const values=productionStages.map(name=>{
+  const raw=line.stageActuals?.[name];
+  return raw===null||raw===undefined||raw===''||!Number.isFinite(Number(raw))
+   ?null:{name,value:Math.max(0,Number(raw))};
+ });
+ const known=values.filter(Boolean),pairs=[];
+ for(let i=0;i<productionStages.length-1;i++){
+  const upstream=values[i],downstream=values[i+1];
+  if(!upstream||!downstream)continue;
+  const gap=upstream.value-downstream.value;
   pairs.push({upstream:upstream.name,downstream:downstream.name,input:upstream.value,output:downstream.value,gap,conversion:upstream.value>0?downstream.value/upstream.value*100:null});
  }
  const buildup=pairs.filter(p=>p.gap>0).sort((a,b)=>b.gap-a.gap);
