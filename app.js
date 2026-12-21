@@ -1669,15 +1669,16 @@ function initProductionAssistant(){
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});
    const zalo=document.createElement('button');zalo.type='button';zalo.className='assistant-zalo-send';zalo.textContent='↗ Gửi đến nhóm đã chọn';
    zalo.addEventListener('click',async()=>{
-    const reportText=body.textContent.trim();if(!reportText||zalo.disabled)return;
-    zalo.disabled=true;zalo.textContent='Đang gửi vào Zalo...';status.textContent='Đang gửi báo cáo đến nhóm SLD SX Ca C...';
+    const reportText=body.textContent.trim(),chat_ids=selectedChatIds();if(!reportText||zalo.disabled)return;
+    if(!chat_ids.length){status.textContent='Hãy chọn ít nhất một nhóm Zalo trước khi gửi.';return}
+    zalo.disabled=true;zalo.textContent='Đang gửi báo cáo...';status.textContent='Đang gửi đến '+chat_ids.length+' nhóm Zalo...';
     try{
-     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText}});
+     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText,chat_ids}});
      if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được dịch vụ gửi Zalo').slice(0,400))}
-     if(!data?.ok)throw new Error(data?.error||'Zalo chưa xác nhận gửi báo cáo.');
-     zalo.textContent='✓ Đã gửi vào nhóm Zalo';zalo.classList.add('sent');
-     status.textContent='Đã gửi báo cáo vào nhóm SLD SX Ca C.';
-    }catch(e){zalo.disabled=false;zalo.textContent='↗ Thử gửi lại vào nhóm Zalo';status.textContent='Gửi Zalo thất bại: '+e.message}
+     if(!data?.ok){const sent=data?.sent_groups||[],failed=data?.failed_groups||[];if(sent.length){zalo.textContent='✓ Đã gửi một phần';zalo.classList.add('sent');status.textContent='Đã gửi: '+sent.map(x=>x.label).join(', ')+'. Chưa gửi: '+failed.map(x=>x.label).join(', ')+'. Không nhấn gửi lại để tránh trùng tin.';return}throw new Error((data?.error||'Gửi Zalo thất bại.')+' '+failed.map(x=>x.label).join(', '))}
+     zalo.textContent='✓ Đã gửi đến '+data.sent_groups.length+' nhóm';zalo.classList.add('sent');
+     status.textContent='Đã gửi báo cáo đến: '+data.sent_groups.map(x=>x.label).join(', ');
+    }catch(e){zalo.disabled=false;zalo.textContent='↗ Thử gửi lại vào nhóm đã chọn';status.textContent='Gửi Zalo thất bại: '+e.message}
    });
    item.append(copy,zalo);
   }
