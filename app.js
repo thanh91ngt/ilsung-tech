@@ -311,8 +311,8 @@ function analyzeLineWarnings(){
   // Không cảnh báo OT chỉ dựa trên số giờ đăng ký; cần có cả tiêu chuẩn và thực tế để so sánh.
   const ot=otData.get(line.dbid)||{};
   const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
-  const actualOT=sumOTHoursByLevel(ot,'actual_');
-  const standardOT=sumOTHoursByLevel(ot,'standard_');
+  const actualOT=calculateOTPersonHours(ot,'actual_');
+  const standardOT=calculateOTPersonHours(ot,'standard_');
   if(actualOT>0&&standardOT>0){
    const over=actualOT-standardOT,ratio=actualOT/standardOT;
    if(over>=4&&ratio>=1.5)add(line,3,'OT vượt tiêu chuẩn '+fmt(over)+' giờ ('+fmt(ratio*100)+'%)');
@@ -1150,12 +1150,16 @@ function otFieldForHours(hours){
  const map=[{h:1,k:'1'},{h:2,k:'2'},{h:2.5,k:'25'},{h:3,k:'3'},{h:3.5,k:'35'}];
  return map.find(x=>Math.abs(x.h-n)<0.001)?.k||null;
 }
-// OT summary is measured in total person-hours.
-// Each registered/standard headcount is multiplied by its OT duration.
-function sumOTHoursByLevel(data,prefix){
- const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
- return Object.entries(weights).reduce((sum,[key,hours])=>
-  sum+(Math.max(0,Number(data?.[prefix+key]||0))*hours),0);
+// OT totals are person-hours: headcount at each OT level × that level's duration.
+function calculateOTPersonHours(data,prefix){
+ const levels=[['1',1],['2',2],['25',2.5],['3',3],['35',3.5]];
+ let total=0;
+ for(const [level,hours] of levels){
+  const raw=data?.[prefix+level];
+  const count=Math.max(0,Number(String(raw??0).replace(',','.'))||0);
+  total+=count*hours;
+ }
+ return Math.round((total+Number.EPSILON)*100)/100;
 }
 function manpowerActualTotal(lineId){
  const d=manpowerData.get(lineId)||{};
@@ -1187,8 +1191,8 @@ function renderOTHoursSummary(){
  const totals=new Map(),actualTotals=new Map();
  lines.filter(l=>l.dbid).forEach(l=>{
   const d=otData.get(l.dbid)||{};
-  const standard=sumOTHoursByLevel(d,'standard_');
-  const actual=sumOTHoursByLevel(d,'actual_');
+  const standard=calculateOTPersonHours(d,'standard_');
+  const actual=calculateOTPersonHours(d,'actual_');
   totals.set(l.dbid,standard);actualTotals.set(l.dbid,actual);
  });
  $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{
