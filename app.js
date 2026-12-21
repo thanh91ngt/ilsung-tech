@@ -1,3 +1,4 @@
+window.__ILSUNG_BUILD_ID='20261222-ot-person-hours-v3';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
