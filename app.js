@@ -3,25 +3,31 @@
 
 async function loadZaloInbox(){
  const status=$('zaloInboxStatus'),body=$('zaloInboxRows'),sources=$('zaloSourceRows');
- if(!isAdminUser){if(status)status.textContent='Chỉ Admin được xem dữ liệu thu thập.';return}
+ if(!isAdminUser){if(status)status.textContent='Chỉ Admin được xem và duyệt dữ liệu thu thập.';return}
  if(status)status.textContent='Đang tải dữ liệu từ Supabase...';
  try{
   const [{data:rows,error},{data:src,error:srcError}]=await Promise.all([
-   sb.from('zalo_inbound_messages').select('id,source_type,external_chat_id,group_name,sender_id,event_name,message_text,category,extracted_data,message_at,received_at,parse_status').order('received_at',{ascending:false}).limit(100),
+   sb.from('zalo_inbound_messages').select('id,source_type,external_chat_id,group_name,sender_id,event_name,message_text,category,extracted_data,message_at,received_at,parse_status,review_status').order('received_at',{ascending:false}).limit(100),
    sb.from('zalo_data_sources').select('source_type,external_chat_id,group_name,enabled,last_message_at').order('last_message_at',{ascending:false}).limit(100)
   ]);
   if(error)throw error;if(srcError)throw srcError;
-  if(sources)sources.innerHTML=(src||[]).length?src.map(x=>'<tr><td>'+esc(x.group_name||x.external_chat_id)+'</td><td>'+esc(x.source_type)+'</td><td>'+(x.enabled?'Đang nhận':'Đã tắt')+'</td><td>'+(x.last_message_at?new Date(x.last_message_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—')+'</td></tr>').join(''):'<tr><td colspan="4" class="muted">Chưa nhận được tin nhắn nào từ Zalo.</td></tr>';
+  if(sources)sources.innerHTML=(src||[]).length?src.map(x=>'<tr><td>'+esc(x.group_name||x.external_chat_id)+'</td><td>'+esc(x.source_type==='bot_group'?'Nhóm có Bot':x.source_type==='bot_forwarded'?'Chuyển tiếp từ nhóm không Bot':x.source_type==='oa_group'?'Nhóm OA':'Chat riêng')+'</td><td>'+(x.enabled?'Đang nhận':'Đã tắt')+'</td><td>'+(x.last_message_at?new Date(x.last_message_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'—')+'</td></tr>').join(''):'<tr><td colspan="4" class="muted">Chưa nhận được tin nhắn nào từ Zalo.</td></tr>';
   if(body)body.innerHTML=(rows||[]).length?rows.map(x=>{
-   const cat={production:'Sản xuất',manpower:'Nhân lực',ot:'OT',incident:'Sự cố',other:'Khác'}[x.category]||x.category;
-   const source=x.source_type==='bot_group'?'Nhóm Bot':x.source_type==='oa_group'?'Nhóm OA':'Chat riêng';
+   const cats={production:'Sản xuất',manpower:'Nhân lực',ot:'OT',incident:'Sự cố',other:'Khác'};
+   const cat=x.category||'other',source=x.source_type==='bot_group'?'Nhóm có Bot':x.source_type==='bot_forwarded'?'Chuyển tiếp':x.source_type==='oa_group'?'Nhóm OA':'Chat riêng';
    const extracted=x.extracted_data||{},line=extracted.line||'—',qty=extracted.quantity??'—';
-   return '<tr><td>'+new Date(x.message_at||x.received_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td><td>'+esc(source)+'<br><small>'+esc(x.group_name||x.external_chat_id)+'</small></td><td>'+esc(cat)+'</td><td>'+esc(line)+'</td><td>'+esc(String(qty))+'</td><td style="white-space:normal;min-width:260px">'+esc(x.message_text||'[Tin nhắn đính kèm / không có văn bản]')+'</td><td>'+esc(x.parse_status)+'</td></tr>';
-  }).join(''):'<tr><td colspan="7" class="muted">Chưa có tin nhắn được lưu.</td></tr>';
-  if(status)status.textContent='Đã tải '+(rows||[]).length+' tin nhắn gần nhất và '+(src||[]).length+' nguồn. Tin trùng được loại tự động.';
+   const review=x.review_status||'pending',reviewLabel=review==='approved'?'Đã duyệt':review==='rejected'?'Loại bỏ':'Chờ duyệt';
+   const options=Object.entries(cats).map(([k,v])=>'<option value="'+k+'" '+(k===cat?'selected':'')+'>'+v+'</option>').join('');
+   return '<tr><td>'+new Date(x.message_at||x.received_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td><td>'+esc(source)+'<br><small>'+esc(x.group_name||x.external_chat_id)+'</small></td><td><select data-zalo-category="'+x.id+'" aria-label="Phân loại">'+options+'</select></td><td>'+esc(line)+'</td><td>'+esc(String(qty))+'</td><td style="white-space:normal;min-width:260px">'+esc(x.message_text||'[Tin nhắn đính kèm / không có văn bản]')+'</td><td>'+esc(x.parse_status)+'</td><td>'+reviewLabel+'</td><td><button class="secondary" data-zalo-review="'+x.id+'" data-review="approved">Duyệt</button> <button class="danger" data-zalo-review="'+x.id+'" data-review="rejected">Loại</button></td></tr>';
+  }).join(''):'<tr><td colspan="9" class="muted">Chưa có tin nhắn được lưu.</td></tr>';
+  body?.querySelectorAll('[data-zalo-review]').forEach(b=>b.onclick=async()=>{
+   b.disabled=true;const row=b.closest('tr'),id=b.dataset.zaloReview,category=row?.querySelector('[data-zalo-category]')?.value||'other';
+   try{const {error}=await sb.from('zalo_inbound_messages').update({category,review_status:b.dataset.review,reviewed_at:new Date().toISOString(),reviewed_by:currentAuthUserId}).eq('id',id);if(error)throw error;await loadZaloInbox()}
+   catch(e){if(status)status.textContent='Không cập nhật được trạng thái duyệt: '+e.message;b.disabled=false}
+  });
+  if(status)status.textContent='Đã tải '+(rows||[]).length+' tin nhắn và '+(src||[]).length+' nguồn. Admin có thể chỉnh phân loại, duyệt hoặc loại dữ liệu.';
  }catch(e){if(status)status.textContent='Không tải được dữ liệu Zalo: '+e.message}
 }
-
 async function loadZaloSchedules(){
  const body=$('zaloScheduleRows'),status=$('zaloScheduleStatus');
  if(!isAdminUser){if(body)body.innerHTML='<tr><td colspan="6">Chỉ Admin được quản lý lịch gửi.</td></tr>';return}
