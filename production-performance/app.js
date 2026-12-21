@@ -414,7 +414,7 @@ function compareCutoff(shift){
  if(activeShift!==shift)return null;
  const start=shift==='night'?20*60:8*60;
  let elapsed=hour*60+minute-start;if(elapsed<0)elapsed+=24*60;
- return {completedHours:Math.floor(elapsed/60),label:String(Math.floor(elapsed/60)).padStart(2,'0')+':00',now:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')};
+ return {completedHours:Math.floor(elapsed/60),label:String(hour).padStart(2,'0')+':00',now:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')};
 }
 async function getTotals(date,shift,completedHours=null){
  let query=sb.from('perf_erp_hourly_output').select('line_name,output_qty,hour_index').eq('production_date',date).eq('shift',shift);
