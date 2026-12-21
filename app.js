@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-ot-person-hours-v3';
+window.__ILSUNG_BUILD_ID='20261222-production-assistant-voice-v1';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -87,7 +87,7 @@ function updateInputKpis(){
 const SUPABASE_URL='https://otptuwchthyjgvokldbm.supabase.co';
 const SUPABASE_ANON_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im90cHR1d2NodGh5amd2b2tsZGJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTA4MzEsImV4cCI6MjExMjY2NjgzMX0.nSXgwory4cmv2vA7oD2nUiU7lFGfu7LG2EuuFy-PlPM';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let currentDay=null,lines=[],pendingReplaceIds=[],isAdminUser=false,isEditorUser=false,isViewerUser=false,currentAuthUserId=null,excelImportRows=[];let modelManpowerStandards=new Map();const $=id=>document.getElementById(id);const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:1});const checkpoints=['11h_23h','14h_2h','16h_4h','19h_7h'];
-let activeModuleGroup='Điều hành';const MODULE_GROUPS={'Điều hành':['overview','manager','risk'],'Sản xuất':['input','stages','issues'],'Nhân lực':['manpower','otstandard'],'Phân tích & Báo cáo':['history','compare','targetactual','reports'],'ERP':['erpoutput'],'Quản trị':['admin']};const MODULE_LABELS={overview:'Tổng quan ca',manager:'Bảng điều hành',stages:'Nhập các công đoạn',risk:'Cảnh báo',input:'Nhập máy ép/Scan',issues:'Stop line',manpower:'Nhân lực',otstandard:'Tiêu chuẩn OT',history:'Lịch sử',compare:'So sánh ngày',targetactual:'Target vs Actual',reports:'Báo cáo',erpoutput:'ERP OUTPUT',admin:'Quản trị'};
+let activeModuleGroup='Điều hành';const MODULE_GROUPS={'Trợ lý AI':['assistant'],'Điều hành':['overview','manager','risk'],'Sản xuất':['input','stages','issues'],'Nhân lực':['manpower','otstandard'],'Phân tích & Báo cáo':['history','compare','targetactual','reports'],'ERP':['erpoutput'],'Quản trị':['admin']};const MODULE_LABELS={assistant:'Chat BOT sản xuất',overview:'Tổng quan ca',manager:'Bảng điều hành',stages:'Nhập các công đoạn',risk:'Cảnh báo',input:'Nhập máy ép/Scan',issues:'Stop line',manpower:'Nhân lực',otstandard:'Tiêu chuẩn OT',history:'Lịch sử',compare:'So sánh ngày',targetactual:'Target vs Actual',reports:'Báo cáo',erpoutput:'ERP OUTPUT',admin:'Quản trị'};
 function renderModuleSecondary(){const tabs=MODULE_GROUPS[activeModuleGroup]||[];document.querySelectorAll('#moduleSecondary [data-tab-button]').forEach(b=>{const visible=tabs.includes(b.dataset.tabButton);b.style.display=visible?'':'none';b.setAttribute('aria-hidden',String(!visible));});}
 function activateTab(name){const panels=[...document.querySelectorAll('#app .tab-panel')],target=panels.find(p=>p.dataset.tab===name);if(!target)return;panels.forEach(p=>{const active=p===target;p.classList.toggle('is-active',active);p.hidden=!active;p.style.setProperty('display',active?'block':'none','important');if(active)p.removeAttribute('aria-hidden');else p.setAttribute('aria-hidden','true')});for(const [g,tabs] of Object.entries(MODULE_GROUPS))if(tabs.includes(name))activeModuleGroup=g;renderModuleSecondary();document.querySelectorAll('#moduleSecondary [data-tab-button]').forEach(b=>{const active=b.dataset.tabButton===name;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});document.querySelectorAll('#modulePrimary [data-module-group]').forEach(b=>b.classList.toggle('active',b.dataset.moduleGroup===activeModuleGroup));try{localStorage.setItem('production-active-tab',name);localStorage.setItem('production-active-group',activeModuleGroup)}catch(e){}}
 function initModuleTabs(){const nav=document.getElementById('moduleTabs');if(!nav)return;const old=[...nav.querySelectorAll('[data-tab-button]')],by=new Map(old.map(b=>[b.dataset.tabButton,b])),primary=nav.querySelector('#modulePrimary'),secondary=nav.querySelector('#moduleSecondary');primary.innerHTML='';secondary.innerHTML='';for(const [group,tabs] of Object.entries(MODULE_GROUPS)){if(group==='Quản trị')continue;const g=document.createElement('button');g.type='button';g.dataset.moduleGroup=group;g.textContent=group;primary.appendChild(g);tabs.forEach(tab=>{let b=by.get(tab);if(!b){b=document.createElement('button');b.type='button';b.dataset.tabButton=tab}b.textContent=MODULE_LABELS[tab]||tab;secondary.appendChild(b)})}const admin=document.createElement('button');admin.type='button';admin.id='adminTabButton';admin.dataset.directTab='admin';admin.textContent='Quản trị';admin.classList.add('hidden');primary.appendChild(admin);by.get('recovery')?.remove();nav.addEventListener('click',e=>{const g=e.target.closest('[data-module-group]');if(g&&nav.contains(g)){const group=g.dataset.moduleGroup,first=(MODULE_GROUPS[group]||[]).find(t=>{const b=secondary.querySelector('[data-tab-button="'+t+'"]');return b&&!b.classList.contains('hidden')});if(first)activateTab(first);return}const direct=e.target.closest('[data-direct-tab]');if(direct&&nav.contains(direct)&&!direct.classList.contains('hidden')){e.preventDefault();activateTab(direct.dataset.directTab);return}const b=e.target.closest('[data-tab-button]');if(b&&nav.contains(b)&&!b.classList.contains('hidden')&&b.style.display!=='none'){e.preventDefault();activateTab(b.dataset.tabButton)}});let initial='overview';try{const saved=localStorage.getItem('production-active-tab');if(saved&&saved!=='recovery'&&document.querySelector('#app [data-tab="'+saved+'"]'))initial=saved}catch(e){}activateTab(initial)}
@@ -1602,3 +1602,46 @@ initModuleTabs();bindTabEditButtons();$('editModelStandardData').onclick=()=>{se
   });
  });
 })();
+
+
+function initProductionAssistant(){
+ const root=document.querySelector('[data-tab="assistant"]');if(!root||root.dataset.bound==='1')return;root.dataset.bound='1';
+ const input=document.getElementById('assistantInput'),send=document.getElementById('assistantSend'),mic=document.getElementById('assistantMic'),messages=document.getElementById('assistantMessages'),status=document.getElementById('assistantStatus');
+ let recognition=null,listening=false;
+ const addMessage=(role,text)=>{
+  const item=document.createElement('div');item.className='assistant-message '+(role==='user'?'assistant-user':'assistant-bot');
+  const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
+  const body=document.createElement('div');body.className='assistant-message-body';body.textContent=text;
+  item.append(label,body);
+  if(role!=='user'){const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});item.append(copy)}
+  messages.append(item);messages.scrollTop=messages.scrollHeight;return item;
+ };
+ const run=async(prompt)=>{
+  const message=String(prompt||'').trim();if(!message)return;
+  addMessage('user',message);input.value='';send.disabled=true;status.textContent='Đang đọc dữ liệu ERP và Production Performance...';
+  const pending=addMessage('bot','Đang phân tích dữ liệu thực tế, vui lòng chờ...');
+  try{
+   const {data,error}=await sb.functions.invoke('production-assistant',{body:{message}});
+   if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
+   if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
+   pending.querySelector('.assistant-message-body').textContent=data.answer||'Chưa có nội dung trả lời.';
+   status.textContent='Đã cập nhật từ Supabase · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
+  }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
+  finally{send.disabled=false;messages.scrollTop=messages.scrollHeight;input.focus()}
+ };
+ send.addEventListener('click',()=>run(input.value));
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();run(input.value)}});
+ root.querySelectorAll('[data-assistant-prompt]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.assistantPrompt)));
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){mic.disabled=true;mic.title='Trình duyệt chưa hỗ trợ nhập giọng nói';mic.textContent='🎙 Không hỗ trợ';status.textContent='Nhập giọng nói cần trình duyệt hỗ trợ Web Speech API (Chrome/Edge).';}
+ else{
+  recognition=new Speech();recognition.lang='vi-VN';recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+  recognition.onstart=()=>{listening=true;mic.classList.add('recording');mic.textContent='■ Dừng nghe';status.textContent='Đang nghe tiếng Việt...'};
+  recognition.onresult=e=>{let finalText='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){const part=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=part;else interim+=part}if(finalText){input.value=(input.value.trim()?input.value.trim()+' ':'')+finalText;input.dispatchEvent(new Event('input',{bubbles:true}));status.textContent='Đã nhận giọng nói. Bạn có thể chỉnh câu lệnh trước khi gửi.'}else if(interim)status.textContent='Đang nhận dạng: '+interim};
+  recognition.onerror=e=>{status.textContent=e.error==='not-allowed'?'Bạn chưa cấp quyền micro cho trang Pages.':e.error==='no-speech'?'Chưa nhận được tiếng nói, hãy thử lại.':'Lỗi nhận dạng giọng nói: '+e.error};
+  recognition.onend=()=>{listening=false;mic.classList.remove('recording');mic.textContent='🎙 Nói câu lệnh'};
+  mic.addEventListener('click',()=>{if(listening){recognition.stop();return}try{recognition.start()}catch(e){status.textContent='Micro đang khởi động, vui lòng thử lại sau.'}});
+ }
+}
+document.addEventListener('DOMContentLoaded',initProductionAssistant);
+
