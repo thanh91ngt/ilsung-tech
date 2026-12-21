@@ -1147,4 +1147,56 @@ main table td textarea,
  <p class="muted" style="margin:8px 20px">Lưu ý: dữ liệu chỉ xuất hiện sau khi ERP gửi dữ liệu vào cổng đồng bộ. Chưa tự lấy dữ liệu trực tiếp từ phiên đăng nhập ERP.</p>
 </section>
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-compact-resource-table"></script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-resource-compact-v2"></script><style id="resource-tables-final-compact">
+/* FINAL OVERRIDE — manpower and OT tables */
+#app [data-tab="manpower"] .tablewrap,
+#app [data-tab="otstandard"] .tablewrap,
+#app [data-tab="otstandard"] .ot-registration-wrap{
+  width:100%!important;max-width:100%!important;overflow-x:auto!important;
+  margin:8px 0 12px!important;
+}
+#app [data-tab="manpower"] .tablewrap>table,
+#app [data-tab="otstandard"] .tablewrap>table,
+#app [data-tab="otstandard"] .ot-registration-wrap>table{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  table-layout:fixed!important;border-spacing:0!important;
+}
+#app [data-tab="manpower"] .tablewrap>table th,
+#app [data-tab="manpower"] .tablewrap>table td,
+#app [data-tab="otstandard"] .tablewrap>table th,
+#app [data-tab="otstandard"] .tablewrap>table td{
+  min-width:0!important;max-width:none!important;
+  padding:4px 3px!important;font-size:10px!important;line-height:1.15!important;
+  vertical-align:middle!important;overflow-wrap:anywhere!important;
+}
+#app [data-tab="manpower"] .tablewrap>table tbody tr,
+#app [data-tab="otstandard"] .tablewrap>table tbody tr{height:38px!important}
+#app [data-tab="manpower"] .tablewrap>table td input,
+#app [data-tab="manpower"] .tablewrap>table td select,
+#app [data-tab="otstandard"] .tablewrap>table td input,
+#app [data-tab="otstandard"] .tablewrap>table td select{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:26px!important;min-height:26px!important;padding:2px 4px!important;
+ font-size:10px!important;line-height:1.1!important;box-sizing:border-box!important;
+}
+#app [data-tab="manpower"] .tablewrap>table td textarea,
+#app [data-tab="otstandard"] .tablewrap>table td textarea{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ height:26px!important;min-height:26px!important;padding:3px!important;
+ font-size:10px!important;box-sizing:border-box!important;
+}
+#app [data-tab="manpower"] .tablewrap>table th:first-child,
+#app [data-tab="manpower"] .tablewrap>table td:first-child{width:7%!important}
+#app [data-tab="manpower"] .tablewrap>table th:nth-child(2),
+#app [data-tab="manpower"] .tablewrap>table td:nth-child(2){width:8%!important}
+#app [data-tab="manpower"] .tablewrap>table th:last-child,
+#app [data-tab="manpower"] .tablewrap>table td:last-child{width:11%!important}
+#app [data-tab="otstandard"] .ot-registration-wrap>table th,
+#app [data-tab="otstandard"] .ot-registration-wrap>table td{padding:3px 2px!important;font-size:9px!important}
+#app [data-tab="otstandard"] .ot-registration-wrap>table td input{height:24px!important;min-height:24px!important}
+@media(max-width:900px){
+ #app [data-tab="manpower"] .tablewrap>table,
+ #app [data-tab="otstandard"] .tablewrap>table{min-width:760px!important}
+}
+</style>
+</body></html>
