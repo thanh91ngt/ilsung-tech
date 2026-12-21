@@ -15,10 +15,10 @@ function parse(msg:any){
  const model=modelM?modelM[1].trim().replace(/[;,]+$/,"").slice(0,40):null;
  const num=(re:RegExp)=>{const m=text.match(re);return m?Number(m[1].replace(/\./g,"").replace(",",".")):null};
  const qty=num(/(?:thuc te|hien tai|co|tong|so luong|san luong|output|input|qty|pcs|sp|cai|san pham)\s*[:=]?\s*([0-9][0-9.,]*)/i) ?? num(/(?:laser|dmc|wlt|vswr|vision|input)\s*[:= -]*([0-9][0-9.,]*)/i);
- const startM=text.match(/(?:thoi gian\s*)?bat dau dung\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i)
-   || text.match(/(?:start(?:ed)?(?: at)?|dung luc)\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i);
- const endM=text.match(/(?:thoi gian\s*)?chay lai\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i)
-   || text.match(/(?:thoi gian\s*)?(?:ket thuc|end(?: at)?)\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i);
+ const startM=s.match(/(?:thoi gian\s*)?bat dau dung\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i)
+   || s.match(/(?:start(?:ed)?(?: at)?|dung luc)\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i);
+ const endM=s.match(/(?:thoi gian\s*)?chay lai\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i)
+   || s.match(/(?:thoi gian\s*)?(?:ket thuc|end(?: at)?)\s*[:：]?\s*(\d{1,2})(?::|h)(\d{2})/i);
  const startClock=startM?{hour:Number(startM[1]),minute:Number(startM[2])}:null;
  const endClock=endM?{hour:Number(endM[1]),minute:Number(endM[2])}:null;
  const incident=/stop.?line|su co|dung chuyen|hong may|loi may|may loi|machine down/.test(s);
