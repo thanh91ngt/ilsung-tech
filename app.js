@@ -499,7 +499,7 @@ async function saveAccountAdmin(row){
  try{
   const id=row.dataset.accountId,role=row.querySelector('[data-account-role]').value,approved=row.querySelector('[data-account-approved]').value==='true';
   if(!id||id===currentAuthUserId)throw Error('Không thể tự thay đổi quyền tài khoản đang đăng nhập.');
-  if(!['admin','user','viewer'].includes(role))throw Error('Vai trò không hợp lệ.');
+  if(!['admin','user','viewer','editor'].includes(role))throw Error('Vai trò không hợp lệ.');
   const {data:target,error:readError}=await sb.from('profiles').select('id,role,approved').eq('id',id).single();
   if(readError)throw readError;
   if(target.role==='admin'&&target.approved&&(role!=='admin'||!approved)){
