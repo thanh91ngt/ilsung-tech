@@ -1294,6 +1294,24 @@ main table td textarea,
  #app [data-tab="manpower"] .tablewrap>table,
  #app [data-tab="otstandard"] .tablewrap>table{min-width:760px!important}
 }
+
+/* Mobile OT: present every duration and all three values without horizontal scrolling */
+@media(max-width:650px){
+ #app [data-tab="otstandard"] .tablewrap{overflow:visible!important}
+ #app [data-tab="otstandard"] table{display:block!important;width:100%!important;min-width:0!important}
+ #app [data-tab="otstandard"] table thead{display:none!important}
+ #app [data-tab="otstandard"] table tbody#otRows{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ #app [data-tab="otstandard"] table tbody#otRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;background:#f4f8fc;border:1px solid #d8e3ef;border-radius:12px;box-shadow:0 2px 7px #17324d0c}
+ #app [data-tab="otstandard"] table tbody#otRows td{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:6px;min-width:0;padding:8px 9px;border:1px solid #e1e8f0;border-radius:8px;background:#fff!important;text-align:left;white-space:normal;font-size:12px}
+ #app [data-tab="otstandard"] table tbody#otRows td:before{content:attr(data-mobile-label);display:block;color:#61758b;font-size:10px;line-height:1.25;font-weight:750}
+ #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="line"]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;background:#eaf2fb!important;color:#12385d;font-size:15px;padding:11px}
+ #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="line"]:before{content:"LINE";margin-right:8px;color:#61758b;font-size:10px}
+ #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="note"]{grid-column:1/-1}
+ #app [data-tab="otstandard"] table tbody#otRows td[data-mobile-role="note"] textarea{width:100%;min-width:0;min-height:54px}
+ #app [data-tab="otstandard"] table tbody#otRows td input[type="number"]{width:100%!important;min-width:0!important;max-width:100%;text-align:center}
+ #app [data-tab="otstandard"] table tbody#otRows td .balance-negative,
+ #app [data-tab="otstandard"] table tbody#otRows td .balance-positive{font-size:14px}
+}
 </style>
 </body></html>
 
