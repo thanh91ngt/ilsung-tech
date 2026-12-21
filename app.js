@@ -311,13 +311,13 @@ function analyzeLineWarnings(){
   // Không cảnh báo OT chỉ dựa trên số giờ đăng ký; cần có cả tiêu chuẩn và thực tế để so sánh.
   const ot=otData.get(line.dbid)||{};
   const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
-  const actualOT=Object.entries(weights).reduce((sum,[k,h])=>sum+Number(ot['actual_'+k]||0)*h,0);
-  const standardOT=Object.entries(weights).reduce((sum,[k,h])=>sum+Number(ot['standard_'+k]||0)*h,0);
+  const actualOT=sumOTHoursByLevel(ot,'actual_');
+  const standardOT=sumOTHoursByLevel(ot,'standard_');
   if(actualOT>0&&standardOT>0){
    const over=actualOT-standardOT,ratio=actualOT/standardOT;
-   if(over>=4&&ratio>=1.5)add(line,3,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ ('+fmt(ratio*100)+'%)');
-   else if(over>=2&&ratio>=1.2)add(line,2,'OT vượt tiêu chuẩn '+fmt(over)+' người-giờ');
-   else if(over>0&&ratio>=1.1)add(line,1,'OT cao hơn tiêu chuẩn '+fmt(over)+' người-giờ');
+   if(over>=4&&ratio>=1.5)add(line,3,'OT vượt tiêu chuẩn '+fmt(over)+' giờ ('+fmt(ratio*100)+'%)');
+   else if(over>=2&&ratio>=1.2)add(line,2,'OT vượt tiêu chuẩn '+fmt(over)+' giờ');
+   else if(over>0&&ratio>=1.1)add(line,1,'OT cao hơn tiêu chuẩn '+fmt(over)+' giờ');
   }
   const manpower=manpowerData.get(line.dbid)||{};
   const standard=Number(manpower.standard_employee||0),actual=Number(manpower.actual_employee||0);
@@ -1150,6 +1150,13 @@ function otFieldForHours(hours){
  const map=[{h:1,k:'1'},{h:2,k:'2'},{h:2.5,k:'25'},{h:3,k:'3'},{h:3.5,k:'35'}];
  return map.find(x=>Math.abs(x.h-n)<0.001)?.k||null;
 }
+// OT summary is measured in clock-hours, not person-hours.
+// Each Line contributes each configured OT duration once, regardless of headcount.
+function sumOTHoursByLevel(data,prefix){
+ const weights={'1':1,'2':2,'25':2.5,'3':3,'35':3.5};
+ return Object.entries(weights).reduce((sum,[key,hours])=>
+  sum+(Number(data?.[prefix+key]||0)>0?hours:0),0);
+}
 function manpowerActualTotal(lineId){
  const d=manpowerData.get(lineId)||{};
  return ['employee','leader','support'].reduce((sum,k)=>sum+Number(d['actual_'+k]||0),0);
@@ -1180,8 +1187,8 @@ function renderOTHoursSummary(){
  const totals=new Map(),actualTotals=new Map();
  lines.filter(l=>l.dbid).forEach(l=>{
   const d=otData.get(l.dbid)||{};
-  const standard=Object.entries(weights).reduce((sum,[key,hours])=>sum+Number(d['standard_'+key]||0)*hours,0);
-  const actual=Object.entries(weights).reduce((sum,[key,hours])=>sum+Number(d['actual_'+key]||0)*hours,0);
+  const standard=sumOTHoursByLevel(d,'standard_');
+  const actual=sumOTHoursByLevel(d,'actual_');
   totals.set(l.dbid,standard);actualTotals.set(l.dbid,actual);
  });
  $('otHoursRows').innerHTML=lines.filter(l=>l.dbid).map(l=>{
