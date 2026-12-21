@@ -1102,6 +1102,15 @@ main table td textarea,
 <p id="zaloScheduleStatus" class="status">Đang tải cấu hình lịch gửi...</p>
 <div class="tablewrap" style="margin-top:12px"><table style="min-width:760px"><thead><tr><th>Tên báo cáo</th><th>Ca</th><th>Giờ gửi</th><th>Trạng thái</th><th>Lần gửi gần nhất</th><th>Thao tác</th></tr></thead><tbody id="zaloScheduleRows"><tr><td colspan="6" class="muted">Đang tải...</td></tr></tbody></table></div>
 <p class="muted">Mỗi lịch chỉ gửi tối đa một lần trong ngày. Có thể tạo nhiều lịch cho từng ca; tắt lịch sẽ dừng gửi mà không xóa cấu hình.</p>
+</div></details>
+<details class="admin-accordion" open><summary>📥 Zalo Bot · Dữ liệu nhóm thu thập</summary><div class="admin-accordion-body">
+<p class="muted">Tự động lưu các tin nhắn mà Bot thực sự nhận được vào Supabase. Bot API trong nhóm chỉ chuyển tiếp tin nhắn có @mention Bot hoặc trả lời Bot; không thể đọc ngầm toàn bộ hội thoại.</p>
+<div class="row"><button id="zaloInboxReload" class="secondary" type="button">↻ Tải dữ liệu</button><span id="zaloInboxStatus" class="status">Đang tải...</span></div>
+<h3>Nhóm / nguồn đã ghi nhận</h3>
+<div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Nhóm / Chat ID</th><th>Nguồn</th><th>Trạng thái</th><th>Tin mới nhất</th></tr></thead><tbody id="zaloSourceRows"><tr><td colspan="4">Đang tải...</td></tr></tbody></table></div>
+<h3>Tin nhắn đã phân loại (100 tin gần nhất)</h3>
+<div class="tablewrap"><table style="min-width:1050px"><thead><tr><th>Thời gian</th><th>Nguồn</th><th>Phân loại</th><th>Line</th><th>Số lượng</th><th>Nội dung</th><th>Trạng thái</th></tr></thead><tbody id="zaloInboxRows"><tr><td colspan="7">Đang tải...</td></tr></tbody></table></div>
+<p class="muted">Hiện tại hệ thống tự phân loại và lưu nội dung + dữ liệu trích xuất ban đầu; không tự ghi đè bảng ERP/Target/nhân lực chính khi tin nhắn chưa đủ cấu trúc xác định.</p>
 </div></details><details class="admin-accordion"><summary>Phân quyền truy cập Line</summary><div class="admin-accordion-body"><p class="muted">Chỉ Admin nhìn thấy khu vực này. Quyền được lưu riêng cho Production Performance.</p><div class="toolbar"><div><label>Tài khoản</label><select id="accessUser"></select></div><div><label>Line</label><select id="accessLine"></select></div><div><label>&nbsp;</label><button id="grantAccess">Gán quyền Line</button></div></div><div class="tablewrap" style="margin-top:12px"><table style="min-width:420px"><thead><tr><th>Line đã cấp</th><th>Thao tác</th></tr></thead><tbody id="accessRows"></tbody></table></div><p id="accessStatus" class="status"></p></div></details>
 <details class="admin-accordion"><summary>Tiêu chuẩn nhân lực theo Model</summary><div class="admin-accordion-body"><p class="muted">Chỉ Admin được thêm hoặc cập nhật. Dữ liệu được lưu theo ngày hiệu lực; Model không thay đổi sẽ giữ nguyên phiên bản cũ. Cột MP được dùng làm Tiêu chuẩn Nhân viên; cột 4g được giữ riêng theo file nguồn (hiện cùng giá trị MP).</p>
 <div class="toolbar">
@@ -1160,7 +1169,7 @@ main table td textarea,
  <p class="muted" style="margin:8px 20px">Lưu ý: dữ liệu chỉ xuất hiện sau khi ERP gửi dữ liệu vào cổng đồng bộ. Chưa tự lấy dữ liệu trực tiếp từ phiên đăng nhập ERP.</p>
 </section>
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-zalo-schedule-fix2"></script><style id="resource-tables-final-compact">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-zalo-inbox-v1"></script><style id="resource-tables-final-compact">
 /* FINAL OVERRIDE — manpower and OT tables */
 #app [data-tab="manpower"] .tablewrap,
 #app [data-tab="otstandard"] .tablewrap,
