@@ -207,7 +207,34 @@ Deno.serve(async(req:Request)=>{
  }
  if(!webhookAuthorized&&!cronAuthorized)return Response.json({ok:false,error:"Unauthorized"},{status:403});
  const u=body?.result?.event_name?body.result:body,m=u?.message;
- if(body?.scheduled_report!==true&&(u?.event_name!=="message.text.received"||!m?.chat?.id||typeof m.text!=="string"))return Response.json({ok:true,ignored:true});
+ // Save inbound Bot events actually delivered by Zalo. Group Bot API events
+ // are limited to messages that mention the Bot or reply to it.
+ if(body?.scheduled_report!==true && m?.chat?.id){
+  try{
+   const chatIdForCapture=String(m.chat.id);
+   const chatType=String(m.chat.chat_type||"").toUpperCase();
+   const isGroup=chatType==="GROUP"||chatIdForCapture.startsWith("zgr-");
+   const sourceType=isGroup?"bot_group":"bot_private";
+   const groupName=String(m.chat.title||m.chat.name||"").slice(0,160)||null;
+   const messageText=String(m.text||m.caption||"").trim().slice(0,12000);
+   const lower=messageText.toLocaleLowerCase("vi");
+   const category=/stop.?line|sự cố|su co|dừng chuyền|dung chuyen|hỏng máy|hong may|lỗi máy|loi may/.test(lower)?"incident":
+    /nhân lực|nhan luc|thiếu người|thieu nguoi|đủ người|du nguoi|manpower|đi làm|di lam|vắng|vang/.test(lower)?"manpower":
+    /\bot\b|tăng ca|tang ca|overtime|2\.5h|3\.5h/.test(lower)?"ot":
+    /sản lượng|san luong|output|input|uph|target|model|scan|sản xuất|san xuat/.test(lower)?"production":"other";
+   const lineMatch=messageText.match(/line\s*([0-9]{1,2}\s*[a-z]?)/i);
+   const qtyMatch=messageText.match(/(?:output|input|sản lượng|san luong|số lượng|so luong|qty)\s*[:=]?\s*([0-9][0-9.,]*)/i);
+   const msgId=String(m.message_id||m.msg_id||m.message?.message_id||(String(u?.event_name||"event")+":"+String(m.date||u?.timestamp||Date.now())+":"+chatIdForCapture+":"+messageText.slice(0,80)));
+   const ts=Number(m.date||u?.timestamp||0);
+   const messageAt=ts>0?new Date(ts<100000000000?ts*1000:ts).toISOString():new Date().toISOString();
+   const extracted={line:lineMatch?("Line "+lineMatch[1].replace(/\s+/g,"").toUpperCase()):null,quantity:qtyMatch?Number(qtyMatch[1].replace(/\./g,"").replace(",",".")):null,has_text:!!messageText,has_attachments:Array.isArray(m.attachments)&&m.attachments.length>0};
+   const sourcePayload={source_type:sourceType,external_chat_id:chatIdForCapture,group_name:groupName,last_message_at:messageAt,updated_at:new Date().toISOString()};
+   await fetch(SUPA+"/rest/v1/zalo_data_sources",{method:"POST",headers:{apikey:DBKEY,Authorization:"Bearer "+DBKEY,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(sourcePayload)});
+   const saved=await fetch(SUPA+"/rest/v1/zalo_inbound_messages",{method:"POST",headers:{apikey:DBKEY,Authorization:"Bearer "+DBKEY,"Content-Type":"application/json",Prefer:"resolution=ignore-duplicates,return=minimal"},body:JSON.stringify({source_type:sourceType,external_chat_id:chatIdForCapture,group_name:groupName,external_message_id:msgId,sender_id:String(m.from?.id||m.sender?.id||""),event_name:String(u?.event_name||""),message_text:messageText,category,extracted_data:extracted,raw_payload:body,message_at:messageAt,parse_status:messageText?"auto_saved":"unsupported"})});
+   if(!saved.ok)console.error("Zalo inbound persistence failed",saved.status,(await saved.text()).slice(0,300));
+  }catch(captureError){console.error("Zalo inbound capture error",captureError)}
+ }
+ if(body?.scheduled_report!==true&&(u?.event_name!=="message.text.received"||!m?.chat?.id||typeof m.text!=="string"))return Response.json({ok:true,ignored:true,captured:!!m?.chat?.id});
  const token=Deno.env.get("ZALO_BOT_TOKEN");if(!token)return Response.json({ok:false,error:"Missing bot token"},{status:500});
  const chatId=String(m?.chat?.id||"");
  const t=String(m?.text||"").trim();
