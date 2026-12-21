@@ -1243,7 +1243,7 @@ main table td textarea,
  <p class="muted" style="margin:8px 20px">Lưu ý: dữ liệu chỉ xuất hiện sau khi ERP gửi dữ liệu vào cổng đồng bộ. Chưa tự lấy dữ liệu trực tiếp từ phiên đăng nhập ERP.</p>
 </section>
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261222-ot-person-hours-v3"></script><style id="resource-tables-final-compact">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261222-ot-scroll-v1"></script><style id="resource-tables-final-compact">
 /* FINAL OVERRIDE — manpower and OT tables */
 #app [data-tab="manpower"] .tablewrap,
 #app [data-tab="otstandard"] .tablewrap,
@@ -1337,6 +1337,98 @@ main table td textarea,
    min-height:58px!important;height:58px!important;font-size:12px!important;
  }
  #app [data-tab="otstandard"] .tablewrap>table tbody td:before{content:none!important;display:none!important}
+}
+</style>
+
+<style id="otstandard-horizontal-scroll-final">
+/* OT standard matrix: keep all 17 columns readable and scroll horizontally at every viewport width.
+   This block intentionally comes after legacy global compact-table rules. */
+#app [data-tab="otstandard"] .tablewrap{
+  display:block!important;
+  width:calc(100% - 20px)!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:8px 10px 14px!important;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-x:contain!important;
+  touch-action:pan-x pan-y!important;
+  scrollbar-width:thin!important;
+  box-sizing:border-box!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table{
+  display:table!important;
+  width:1650px!important;
+  min-width:1650px!important;
+  max-width:none!important;
+  table-layout:fixed!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table th,
+#app [data-tab="otstandard"] .tablewrap>table td{
+  display:table-cell!important;
+  min-width:88px!important;
+  max-width:none!important;
+  width:88px!important;
+  padding:8px 7px!important;
+  font-size:12px!important;
+  line-height:1.3!important;
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  vertical-align:middle!important;
+  box-sizing:border-box!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table th:first-child,
+#app [data-tab="otstandard"] .tablewrap>table td:first-child{
+  width:110px!important;
+  min-width:110px!important;
+  position:sticky!important;
+  left:0!important;
+  z-index:6!important;
+  background:#eaf1f7!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table thead th:first-child{
+  z-index:12!important;
+  background:#244766!important;
+  color:#fff!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table th:last-child,
+#app [data-tab="otstandard"] .tablewrap>table td:last-child{
+  width:220px!important;
+  min-width:220px!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table td input[type="number"],
+#app [data-tab="otstandard"] .tablewrap>table td input:not([type]){
+  width:72px!important;
+  min-width:64px!important;
+  max-width:84px!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:5px!important;
+  font-size:13px!important;
+  text-align:center!important;
+  box-sizing:border-box!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table td textarea.resource-note{
+  width:200px!important;
+  min-width:190px!important;
+  max-width:210px!important;
+  min-height:58px!important;
+  height:58px!important;
+  font-size:12px!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table tbody#otRows{
+  display:table-row-group!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table tbody#otRows tr{
+  display:table-row!important;
+}
+#app [data-tab="otstandard"] .tablewrap>table tbody td:before{
+  content:none!important;
+  display:none!important;
 }
 </style>
 </body></html>
