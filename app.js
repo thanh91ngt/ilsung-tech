@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-zalo-assistant-v1';
+window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v2';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -1608,6 +1608,57 @@ function initProductionAssistant(){
  const root=document.querySelector('[data-tab="assistant"]');if(!root||root.dataset.bound==='1')return;root.dataset.bound='1';
  const input=document.getElementById('assistantInput'),send=document.getElementById('assistantSend'),mic=document.getElementById('assistantMic'),messages=document.getElementById('assistantMessages'),status=document.getElementById('assistantStatus');
  let recognition=null,listening=false;
+ const groupHost=document.getElementById('assistantZaloGroups'),managePanel=document.getElementById('assistantZaloManagePanel'),manageToggle=document.getElementById('assistantZaloManageToggle');
+ const selectedStorageKey='ilsung-zalo-report-groups-v2';
+ let zaloGroups=[],canManageZalo=false,defaultZaloGroup='';
+ const readSelected=()=>{try{return JSON.parse(localStorage.getItem(selectedStorageKey)||'[]')}catch{return []}};
+ const selectedChatIds=()=>groupHost?[...groupHost.querySelectorAll('input[data-zalo-group]:checked')].map(x=>x.value):[];
+ const saveSelected=()=>{try{localStorage.setItem(selectedStorageKey,JSON.stringify(selectedChatIds()))}catch{}};
+ const callZaloGroups=async(payload)=>{const {data,error}=await sb.functions.invoke('production-assistant-zalo-groups',{body:payload});if(error)throw new Error(error.message||'Không tải được danh sách nhóm');if(!data?.ok)throw new Error(data?.error||'Không thể xử lý danh sách nhóm');return data};
+ const renderGroupPicker=()=>{
+  if(!groupHost)return;
+  groupHost.replaceChildren();
+  const old=readSelected(),valid=old.filter(id=>zaloGroups.some(g=>g.chat_id===id&&g.enabled));
+  const chosen=valid.length?valid:zaloGroups.filter(g=>g.is_default&&g.enabled).map(g=>g.chat_id);
+  if(!chosen.length&&zaloGroups.some(g=>g.enabled))chosen.push(zaloGroups.find(g=>g.enabled).chat_id);
+  zaloGroups.filter(g=>g.enabled).forEach(g=>{
+   const label=document.createElement('label');label.className='assistant-zalo-choice';
+   const cb=document.createElement('input');cb.type='checkbox';cb.value=g.chat_id;cb.dataset.zaloGroup='1';cb.checked=chosen.includes(g.chat_id);cb.addEventListener('change',saveSelected);
+   const name=document.createElement('span');name.className='assistant-zalo-choice-name';name.textContent=g.label+(g.is_default?' · Mặc định':'');
+   label.append(cb,name);groupHost.append(label);
+  });
+  if(!zaloGroups.some(g=>g.enabled)){const empty=document.createElement('span');empty.className='assistant-zalo-empty';empty.textContent='Chưa có nhóm Zalo đang bật. Bot cần được thêm vào nhóm và nhận ít nhất một tin nhắn.';groupHost.append(empty);}
+  saveSelected();
+ };
+ const renderGroupManager=()=>{
+  if(!managePanel)return;
+  managePanel.replaceChildren();
+  if(!canManageZalo)return;
+  const heading=document.createElement('b');heading.textContent='Quản lý nhóm đã kết nối';managePanel.append(heading);
+  zaloGroups.forEach(g=>{
+   const row=document.createElement('div');row.className='assistant-zalo-manage-row';
+   const title=document.createElement('div');title.className='assistant-zalo-manage-id';title.textContent=g.chat_id.slice(-8)+(g.is_default?' · Mặc định':'');
+   const name=document.createElement('input');name.type='text';name.maxLength=60;name.placeholder='Tên hiển thị nhóm';name.value=g.label;
+   const enabledLabel=document.createElement('label');enabledLabel.className='assistant-zalo-enabled';
+   const enabled=document.createElement('input');enabled.type='checkbox';enabled.checked=g.enabled;enabledLabel.append(enabled,document.createTextNode(' Cho phép gửi'));
+   const save=document.createElement('button');save.type='button';save.textContent='Lưu';
+   const makeDefault=document.createElement('button');makeDefault.type='button';makeDefault.textContent=g.is_default?'Đang mặc định':'Đặt mặc định';makeDefault.disabled=!g.enabled||g.is_default;
+   save.addEventListener('click',async()=>{save.disabled=true;try{await callZaloGroups({action:'update_group',chat_id:g.chat_id,label:name.value,enabled:enabled.checked});await loadZaloGroups();status.textContent='Đã cập nhật nhóm Zalo.'}catch(e){status.textContent=e.message;save.disabled=false}});
+   makeDefault.addEventListener('click',async()=>{makeDefault.disabled=true;try{await callZaloGroups({action:'set_default',chat_id:g.chat_id});await loadZaloGroups();status.textContent='Đã đổi nhóm Zalo mặc định.'}catch(e){status.textContent=e.message;makeDefault.disabled=false}});
+   row.append(title,name,enabledLabel,save,makeDefault);managePanel.append(row);
+  });
+  const note=document.createElement('small');note.textContent='Danh sách chỉ gồm nhóm mà Bot đã nhận được sự kiện. Muốn thêm nhóm mới, hãy thêm Bot vào nhóm và @nhắc Bot một lần.';managePanel.append(note);
+ };
+ const loadZaloGroups=async()=>{
+  if(!groupHost)return;
+  groupHost.textContent='Đang tải nhóm Zalo...';
+  try{const data=await callZaloGroups({action:'list'});zaloGroups=data.groups||[];canManageZalo=!!data.can_manage;defaultZaloGroup=data.default_chat_id||'';
+   if(manageToggle)manageToggle.hidden=!canManageZalo;
+   renderGroupPicker();renderGroupManager();
+  }catch(e){groupHost.textContent='Không tải được nhóm Zalo: '+e.message;status.textContent=e.message}
+ };
+ if(manageToggle)manageToggle.addEventListener('click',()=>{if(managePanel)managePanel.hidden=!managePanel.hidden;manageToggle.textContent=managePanel&&!managePanel.hidden?'Đóng quản lý nhóm':'Quản lý nhóm'});
+ loadZaloGroups();
  const addMessage=(role,text)=>{
   const item=document.createElement('div');item.className='assistant-message '+(role==='user'?'assistant-user':'assistant-bot');
   const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
@@ -1616,7 +1667,7 @@ function initProductionAssistant(){
   if(role!=='user'){
    const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});
-   const zalo=document.createElement('button');zalo.type='button';zalo.className='assistant-zalo-send';zalo.textContent='↗ Gửi vào nhóm SLD SX Ca C';
+   const zalo=document.createElement('button');zalo.type='button';zalo.className='assistant-zalo-send';zalo.textContent='↗ Gửi đến nhóm đã chọn';
    zalo.addEventListener('click',async()=>{
     const reportText=body.textContent.trim();if(!reportText||zalo.disabled)return;
     zalo.disabled=true;zalo.textContent='Đang gửi vào Zalo...';status.textContent='Đang gửi báo cáo đến nhóm SLD SX Ca C...';
