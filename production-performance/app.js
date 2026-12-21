@@ -18,12 +18,17 @@ async function loadZaloInbox(){
    const extracted=x.extracted_data||{},line=extracted.line||'—',qty=extracted.quantity??'—';
    const review=x.review_status||'pending',reviewLabel=review==='approved'?'Đã duyệt':review==='rejected'?'Loại bỏ':'Chờ duyệt';
    const options=Object.entries(cats).map(([k,v])=>'<option value="'+k+'" '+(k===cat?'selected':'')+'>'+v+'</option>').join('');
-   return '<tr><td>'+new Date(x.message_at||x.received_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td><td>'+esc(source)+'<br><small>'+esc(x.group_name||x.external_chat_id)+'</small></td><td><select data-zalo-category="'+x.id+'" aria-label="Phân loại">'+options+'</select></td><td>'+esc(line)+'</td><td>'+esc(String(qty))+'</td><td style="white-space:normal;min-width:260px">'+esc(x.message_text||'[Tin nhắn đính kèm / không có văn bản]')+'</td><td>'+esc(x.parse_status)+'</td><td>'+reviewLabel+'</td><td><button class="secondary" data-zalo-review="'+x.id+'" data-review="approved">Duyệt</button> <button class="danger" data-zalo-review="'+x.id+'" data-review="rejected">Loại</button></td></tr>';
+   return '<tr><td>'+new Date(x.message_at||x.received_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'</td><td>'+esc(source)+'<br><small>'+esc(x.group_name||x.external_chat_id)+'</small></td><td><select data-zalo-category="'+x.id+'" aria-label="Phân loại">'+options+'</select></td><td>'+esc(line)+'</td><td>'+esc(String(qty))+'</td><td style="white-space:normal;min-width:260px">'+esc(x.message_text||'[Tin nhắn đính kèm / không có văn bản]')+'</td><td>'+esc(x.parse_status)+(x.confidence?' · '+Math.round(Number(x.confidence)*100)+'%':'')+(x.processing_error?'<br><small>'+esc(x.processing_error)+'</small>':'')+'</td><td>'+reviewLabel+(x.applied_table?'<br><small>Đã nhập: '+esc(x.applied_table)+'</small>':'')+'</td><td>'+(x.applied_record_id?'<span class="positive">Đã nhập</span>':x.review_status==='rejected'?'<span class="muted">Đã loại</span>':'<button class="secondary" data-zalo-process="'+x.id+'">Duyệt & nhập</button> <button class="danger" data-zalo-review="'+x.id+'" data-review="rejected">Loại</button>')+'</td></tr>';
   }).join(''):'<tr><td colspan="9" class="muted">Chưa có tin nhắn được lưu.</td></tr>';
+  body?.querySelectorAll('[data-zalo-process]').forEach(b=>b.onclick=async()=>{
+   b.disabled=true;const row=b.closest('tr'),id=b.dataset.zaloProcess,category=row?.querySelector('[data-zalo-category]')?.value||'other';
+   try{const {data,error}=await sb.functions.invoke('zalo-data-processor',{body:{message_id:id,category,force:true}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Không thể nhập dữ liệu');if(status)status.textContent=data.status==='auto_applied'?'Đã nhập tự động vào '+data.table:'Chưa nhập được: '+(data.error||data.status);await loadZaloInbox()}
+   catch(e){if(status)status.textContent='Không thể duyệt và nhập: '+e.message;b.disabled=false}
+  });
   body?.querySelectorAll('[data-zalo-review]').forEach(b=>b.onclick=async()=>{
-   b.disabled=true;const row=b.closest('tr'),id=b.dataset.zaloReview,category=row?.querySelector('[data-zalo-category]')?.value||'other';
-   try{const {error}=await sb.from('zalo_inbound_messages').update({category,review_status:b.dataset.review,reviewed_at:new Date().toISOString(),reviewed_by:currentAuthUserId}).eq('id',id);if(error)throw error;await loadZaloInbox()}
-   catch(e){if(status)status.textContent='Không cập nhật được trạng thái duyệt: '+e.message;b.disabled=false}
+   b.disabled=true;const id=b.dataset.zaloReview;
+   try{const {error}=await sb.from('zalo_inbound_messages').update({review_status:'rejected',reviewed_at:new Date().toISOString(),reviewed_by:currentAuthUserId}).eq('id',id);if(error)throw error;await loadZaloInbox()}
+   catch(e){if(status)status.textContent='Không thể loại dữ liệu: '+e.message;b.disabled=false}
   });
   if(status)status.textContent='Đã tải '+(rows||[]).length+' tin nhắn và '+(src||[]).length+' nguồn. Admin có thể chỉnh phân loại, duyệt hoặc loại dữ liệu.';
  }catch(e){if(status)status.textContent='Không tải được dữ liệu Zalo: '+e.message}
