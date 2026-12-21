@@ -21,6 +21,7 @@ create policy "Admin manage Zalo report schedules" on public.zalo_report_schedul
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 grant select, insert, update, delete on public.zalo_report_schedules to authenticated;
 grant all on table public.zalo_report_schedules to service_role;
+notify pgrst, 'reload schema';
 do $$
 declare j record;
 begin
