@@ -28,7 +28,7 @@ async function loadZaloSchedules(){
 async function saveZaloSchedule(){
  const status=$('zaloScheduleStatus'),name=$('zaloReportName').value.trim()||'Báo cáo sản xuất',shift=$('zaloReportShift').value,time=$('zaloReportTime').value;
  if(!isAdminUser){if(status)status.textContent='Chỉ Admin được tạo lịch.';return}
- if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)){if(status)status.textContent='Vui lòng chọn giờ gửi hợp lệ.';return}
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)){if(status)status.textContent='Vui lòng chọn giờ gửi hợp lệ.';return}
  const btn=$('zaloScheduleSave');btn.disabled=true;
  try{
   const {error}=await sb.from('zalo_report_schedules').insert({report_name:name,shift,send_time:time+':00',enabled:true,created_by:currentAuthUserId});
