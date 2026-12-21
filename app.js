@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-production-assistant-voice-v1';
+window.__ILSUNG_BUILD_ID='20261222-production-assistant-voice-v2';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
