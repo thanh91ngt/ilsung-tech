@@ -58,7 +58,8 @@ async function processMessage(id:string,force:boolean,categoryOverride?:string,l
  // If a Model is supplied, it must also agree with the configured active Line.
  if(p.model){
    const compact=(v:string)=>norm(v).replace(/[^a-z0-9]/g,"");
-   if(compact(p.model)!==compact(String(line.model||""))){
+   const messageModel=compact(p.model),configuredModel=compact(String(line.model||""));
+   if(messageModel&&configuredModel&&!messageModel.includes(configuredModel)&&!configuredModel.includes(messageModel)){
      return await needs("Model trong tin nhắn ("+p.model+") không khớp Model đang cấu hình cho "+line.line_name+" ("+String(line.model||"chưa cấu hình")+"). Cần xác nhận.",0.55);
    }
  }
