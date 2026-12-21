@@ -1096,7 +1096,7 @@ main table td textarea,
  <div><label>Tên lịch báo cáo</label><input id="zaloReportName" type="text" value="Báo cáo sản xuất" maxlength="80"></div>
  <div><label>Ca sản xuất</label><select id="zaloReportShift"><option value="day">Ca ngày</option><option value="night">Ca đêm</option></select></div>
  <div><label>Giờ gửi (Việt Nam)</label><input id="zaloReportTime" type="time" value="19:00" required></div>
- <div><label>&nbsp;</label><button id="zaloScheduleSave">+ Thêm lịch gửi</button></div>
+ <div><label>&nbsp;</label><button id="zaloScheduleSave" type="button" onclick="saveZaloSchedule()">+ Thêm lịch gửi</button></div>
  <div><label>&nbsp;</label><button id="zaloScheduleReload" class="secondary">Tải lại</button></div>
 </div>
 <p id="zaloScheduleStatus" class="status">Đang tải cấu hình lịch gửi...</p>
@@ -1160,7 +1160,7 @@ main table td textarea,
  <p class="muted" style="margin:8px 20px">Lưu ý: dữ liệu chỉ xuất hiện sau khi ERP gửi dữ liệu vào cổng đồng bộ. Chưa tự lấy dữ liệu trực tiếp từ phiên đăng nhập ERP.</p>
 </section>
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-editor-role-v1"></script><style id="resource-tables-final-compact">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./app.js?v=20261221-zalo-schedule-fix2"></script><style id="resource-tables-final-compact">
 /* FINAL OVERRIDE — manpower and OT tables */
 #app [data-tab="manpower"] .tablewrap,
 #app [data-tab="otstandard"] .tablewrap,
