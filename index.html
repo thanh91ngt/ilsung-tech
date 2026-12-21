@@ -1215,6 +1215,39 @@ main table td textarea,
 <div id="usageKpis" class="kpis" style="margin-top:12px"><div class="kpi">Đang tải dữ liệu Usage...</div></div>
 <div class="tablewrap" style="margin-top:12px"><table style="min-width:600px"><thead><tr><th>Nhóm tài nguyên</th><th>Đã sử dụng</th><th>Ghi chú</th></tr></thead><tbody id="usageRows"><tr><td colspan="3" class="muted">Đang tải...</td></tr></tbody></table></div>
 <p id="usageStatus" class="status">Chưa tải số liệu.</p></div></details></section>
+
+<section class="panel tab-panel assistant-panel" data-tab="assistant">
+ <div class="assistant-hero">
+  <div class="assistant-avatar">✦</div>
+  <div><div class="assistant-eyebrow">ILSUNG-TECH · PRODUCTION INTELLIGENCE</div><h2>Trợ lý điều hành sản xuất</h2><p>Hỏi bằng tiếng Việt hoặc nói trực tiếp. Báo cáo lấy từ ERP Output và Production Performance.</p></div>
+ </div>
+ <div class="assistant-prompts">
+  <div class="assistant-section-label">CÂU LỆNH MẪU</div>
+  <div class="assistant-prompt-grid">
+   <button type="button" data-assistant-prompt="Báo cáo sản xuất hiện tại">📊 Báo cáo sản xuất</button>
+   <button type="button" data-assistant-prompt="Tổng quan ca, phân tích và cảnh báo sản xuất">🧭 Tổng quan ca</button>
+   <button type="button" data-assistant-prompt="Phân tích công đoạn nghẽn và WIP hiện tại">🔎 Phân tích công đoạn</button>
+   <button type="button" data-assistant-prompt="Tổng hợp Stop line hôm nay">🛑 Tổng hợp Stop line</button>
+   <button type="button" data-assistant-prompt="Báo cáo nhân lực tất cả Line">👥 Báo cáo nhân lực</button>
+   <button type="button" data-assistant-prompt="Báo cáo OT tất cả Line">⏱️ Báo cáo OT</button>
+   <button type="button" data-assistant-prompt="So sánh sản xuất hôm nay và hôm qua cùng ca">⚖️ So sánh 2 ngày</button>
+   <button type="button" data-assistant-prompt="Line nào đang có vấn đề nghiêm trọng nhất và cần ưu tiên xử lý?">🚨 Line cần ưu tiên</button>
+  </div>
+ </div>
+ <div class="assistant-chat-shell">
+  <div class="assistant-chat-heading"><b>Cuộc trò chuyện</b><span>Trợ lý chỉ kết luận theo dữ liệu hiện có</span></div>
+  <div id="assistantMessages" class="assistant-messages" aria-live="polite">
+   <div class="assistant-message assistant-bot"><div class="assistant-message-label">ILSUNG-Tech Assistant</div><div class="assistant-message-body">Xin chào! Tôi có thể tổng hợp sản xuất, Target, Scan, nhân lực, OT, Stop line và phân tích công đoạn. Hãy chọn câu lệnh mẫu hoặc nhập câu hỏi tự nhiên. Bạn cũng có thể nhấn micro để nói tiếng Việt.</div></div>
+  </div>
+  <div class="assistant-composer">
+   <textarea id="assistantInput" rows="2" maxlength="2000" placeholder="Ví dụ: Báo cáo sản xuất ca đêm đến 03:00, Line nào có nguy cơ không đạt Target?"></textarea>
+   <div class="assistant-composer-actions"><button id="assistantMic" type="button" class="assistant-mic">🎙 Nói câu lệnh</button><button id="assistantSend" type="button" class="assistant-send">Gửi báo cáo ↗</button></div>
+  </div>
+  <p id="assistantStatus" class="status">Sẵn sàng · Hỗ trợ nhập văn bản và giọng nói tiếng Việt.</p>
+ </div>
+ <div class="assistant-note">Lưu ý: số liệu được truy xuất theo ngày/ca hiện hành hoặc mốc giờ bạn nêu. Khi dữ liệu ERP hoặc công đoạn chưa được đồng bộ, trợ lý sẽ thông báo thiếu dữ liệu thay vì tự suy đoán.</div>
+</section>
+
 <section class="panel tab-panel overview-panel" data-tab="overview"><div class="overview-hero"><div class="overview-hero-main"><div class="overview-eyebrow">SHIFT PRODUCTION CONTROL · LIVE OPERATIONS</div><h2>Tổng quan sản xuất ca</h2><p id="overviewShiftLabel">Tình hình sản xuất của ca đang hoạt động</p><div class="overview-hero-meta"><span>● Dữ liệu ca đang mở</span><span>Giám sát hiệu suất & sự cố theo Line</span></div></div></div><div class="overview-monitor-grid"><div id="overviewKpis" class="kpis overview-kpis"></div><div class="overview-stopline" id="overviewStopline"><div class="overview-stopline-head"><span class="overview-stopline-icon">Ⅱ</span><div><small>STOP LINE MONITOR</small><b>Đang tải tình trạng...</b></div></div><div class="overview-stopline-stats"><div><strong id="overviewStopTotal">—</strong><span>Total Stop line</span></div><div><strong id="overviewStopDone">—</strong><span>Đã xử lý</span></div><div><strong id="overviewStopUnresolved">—</strong><span>Chưa xử lý</span></div></div><div class="overview-stopline-foot" id="overviewStopFoot">Theo dõi sự cố trong ca</div></div></div><div class="overview-section"><div class="overview-section-title"><h3>Tình hình sản xuất theo Line</h3><span id="overviewLineCount" class="muted"></span></div><div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Line</th><th>Target hiện tại</th><th>Scan thực tế (ERP OUTPUT)</th><th>% hoàn thành</th><th>Dự kiến cuối ca</th><th>Đánh giá</th></tr></thead><tbody id="overviewLineRows"><tr><td colspan="6" class="muted">Đang tải dữ liệu ca...</td></tr></tbody></table></div></div><div class="overview-insights"><div class="overview-section"><div class="overview-section-title"><h3>Điểm cần chú ý</h3></div><div id="overviewAlerts" class="overview-alert-list"></div></div><div class="overview-section"><div class="overview-section-title"><h3>Phân tích công đoạn</h3></div><div id="overviewStages" class="overview-alert-list"></div></div></div><p id="overviewStatus" class="status"></p></section><section class="panel tab-panel input-panel" data-tab="input"><div class="input-heading"><div class="input-heading-icon">📊</div><div class="input-heading-copy"><div class="input-eyebrow">PRODUCTION CONTROL</div><h2>Nhập liệu sản xuất</h2><p>Ghi nhận Máy ép và Scan theo từng mốc thời gian. Target được tính tự động theo UPH và thời lượng nghỉ.</p></div><div class="input-shift-chip">● Dữ liệu theo ngày / ca đang chọn</div></div><div class="kpis input-summary-kpis" id="inputKpis"></div><div class="input-actions"><div class="input-actions-copy"><b>Thao tác dữ liệu</b><span>Thiết lập Line, cập nhật sản lượng và lưu kết quả</span></div><div class="toolbar" style="margin:0"><div><label>&nbsp;</label><button id="copyPrev" class="secondary">Lấy cấu hình ngày trước</button></div><div><label>&nbsp;</label><button id="addLine">+ Thêm Line</button></div><div><label>&nbsp;</label><button id="saveAll">Lưu dữ liệu</button><button id="machinePressReport" class="secondary" type="button" onclick="openMachinePressReport()">Báo cáo máy ép</button><button id="editInputData" class="secondary hidden" type="button">Sửa dữ liệu</button><button id="clearProductionData" class="secondary">Xóa dữ liệu đã nhập</button></div></div></div><div class="input-table-heading"><div><b>Bảng theo dõi sản lượng</b><span>So sánh Target, Máy ép và Scan tại 4 checkpoint · Báo cáo Máy ép hỗ trợ Ngày / Tuần / Tháng</span></div><div class="input-legend"><span><i class="legend-target"></i> Target</span><span><i class="legend-press"></i> Máy ép</span><span><i class="legend-scan"></i> Scan</span></div></div><div id="excelImportBox" class="panel hidden" style="margin:12px 0;background:#f7faff">
 <h2>Nhập danh sách Line từ Excel</h2>
 <p class="muted">Chỉ thêm Line chưa tồn tại trong ngày/ca đang mở. Không sửa hoặc ghi đè cấu hình, số liệu và lịch sử của Line đã có.</p>
@@ -1243,7 +1276,41 @@ main table td textarea,
  <p class="muted" style="margin:8px 20px">Lưu ý: dữ liệu chỉ xuất hiện sau khi ERP gửi dữ liệu vào cổng đồng bộ. Chưa tự lấy dữ liệu trực tiếp từ phiên đăng nhập ERP.</p>
 </section>
 </div></div></main>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./././app.js?v=20261222-fix-overview-stage-line"></script><style id="resource-tables-final-compact">
+
+<style id="production-assistant-style">
+.assistant-panel{padding:0!important;overflow:hidden;background:#111923!important;border:1px solid #2a3c50!important;color:#e7eef7!important}
+.assistant-hero{display:flex;align-items:center;gap:15px;padding:22px;background:linear-gradient(120deg,#102f49,#145078 65%,#116b75);color:#fff}
+.assistant-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#ffffff1c;border:1px solid #ffffff38;font-size:27px}
+.assistant-eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;color:#9bd8ff}
+.assistant-hero h2{margin:5px 0;font-size:21px;color:#fff}
+.assistant-hero p{margin:0;color:#d3e9f8;font-size:12px}
+.assistant-prompts{padding:18px 20px;border-bottom:1px solid #2b3948}
+.assistant-section-label{font-size:10px;letter-spacing:1.3px;color:#9fb2c6;font-weight:800;margin-bottom:10px}
+.assistant-prompt-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.assistant-prompt-grid button{background:#1b2c3c!important;color:#dceafa!important;border:1px solid #354b60!important;text-align:left;white-space:normal;min-height:42px;padding:9px 10px;font-size:11px;line-height:1.35}
+.assistant-prompt-grid button:hover{border-color:#3995d3!important;background:#203b52!important}
+.assistant-chat-shell{margin:18px 20px 10px;border:1px solid #304255;border-radius:13px;overflow:hidden;background:#0d141c}
+.assistant-chat-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 15px;background:#172535;border-bottom:1px solid #304255}
+.assistant-chat-heading span{font-size:10px;color:#91a7bc}
+.assistant-messages{display:flex;flex-direction:column;gap:12px;padding:15px;max-height:430px;min-height:190px;overflow:auto}
+.assistant-message{max-width:94%;padding:11px 13px;border:1px solid #2c4154;border-radius:11px;background:#172331;align-self:flex-start}
+.assistant-user{align-self:flex-end;background:#123d61;border-color:#24618c}
+.assistant-message-label{font-size:10px;color:#90b8d8;font-weight:800;margin-bottom:6px}
+.assistant-message-body{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#e7eef7}
+.assistant-copy{margin-top:8px;padding:5px 9px!important;background:#263c50!important;color:#cde5f8!important;font-size:10px;border:1px solid #3b5871}
+.assistant-composer{padding:12px;background:#131f2b;border-top:1px solid #304255}
+.assistant-composer textarea{width:100%;min-height:62px;resize:vertical;background:#0b121a!important;color:#f1f6fb!important;border:1px solid #40566a!important;border-radius:9px;padding:11px!important;font-size:13px;line-height:1.5}
+.assistant-composer-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:9px;flex-wrap:wrap}
+.assistant-composer-actions button{font-size:11px;padding:9px 13px}
+.assistant-mic{background:#263b4e!important;color:#dceafa!important;border:1px solid #48647d!important}
+.assistant-mic.recording{background:#7f2525!important;color:#fff!important;border-color:#d84d4d!important}
+.assistant-send{background:#087cbd!important;color:#fff!important}
+.assistant-panel .status{padding:0 15px 12px;color:#9bb1c4;font-size:10px}
+.assistant-note{margin:0 20px 18px;padding:10px 12px;border-left:3px solid #2786bc;background:#162534;color:#a9bfd1;border-radius:5px;font-size:10px;line-height:1.5}
+@media(max-width:760px){.assistant-prompt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.assistant-hero{align-items:flex-start;padding:17px}.assistant-hero h2{font-size:18px}.assistant-chat-shell{margin:12px 10px}.assistant-prompts{padding:14px 10px}.assistant-note{margin:0 10px 12px}.assistant-message{max-width:100%}.assistant-chat-heading span{max-width:48%;text-align:right}}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script src="./././app.js?v=20261222-production-assistant-voice-v1"></script><style id="resource-tables-final-compact">
 /* FINAL OVERRIDE — manpower and OT tables */
 #app [data-tab="manpower"] .tablewrap,
 #app [data-tab="otstandard"] .tablewrap,
