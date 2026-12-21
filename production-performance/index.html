@@ -1455,6 +1455,35 @@ main table td textarea,
   }
 }
 </style>
+<style id="ot-compact-inputs-v2">
+/* OT table: compact only numeric Standard and Registration fields. */
+#app [data-tab="otstandard"] #otRows input[data-resource][data-key^="standard_"],
+#app [data-tab="otstandard"] #otRows input[data-resource][data-key^="actual_"]{
+  display:inline-block!important;
+  box-sizing:border-box!important;
+  width:48px!important;
+  min-width:48px!important;
+  max-width:48px!important;
+  height:32px!important;
+  min-height:32px!important;
+  padding:4px 2px!important;
+  margin:0!important;
+  text-align:center!important;
+  font-size:12px!important;
+}
+@media(max-width:700px){
+  #app [data-tab="otstandard"] #otRows input[data-resource][data-key^="standard_"],
+  #app [data-tab="otstandard"] #otRows input[data-resource][data-key^="actual_"]{
+    width:44px!important;
+    min-width:44px!important;
+    max-width:44px!important;
+    height:30px!important;
+    min-height:30px!important;
+    padding:3px 1px!important;
+    font-size:11px!important;
+  }
+}
+</style>
 </body></html>
 
 <!-- Stop line monitor: total, resolved, unresolved -->
