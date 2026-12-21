@@ -1,4 +1,44 @@
-function updateInputKpis(){
+
+// Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
+async function loadZaloSchedules(){
+ const body=$('zaloScheduleRows'),status=$('zaloScheduleStatus');
+ if(!isAdminUser){if(body)body.innerHTML='<tr><td colspan="6">Chỉ Admin được quản lý lịch gửi.</td></tr>';return}
+ if(body)body.innerHTML='<tr><td colspan="6" class="muted">Đang tải lịch gửi...</td></tr>';
+ try{
+  const {data,error}=await sb.from('zalo_report_schedules').select('id,report_name,shift,send_time,enabled,last_sent_at,last_status,last_error').order('send_time',{ascending:true});
+  if(error)throw error;
+  const rows=data||[];
+  if(body)body.innerHTML=rows.length?rows.map(x=>{
+   const time=String(x.send_time||'').slice(0,5),shift=x.shift==='night'?'Ca đêm':'Ca ngày';
+   const last=x.last_sent_at?new Date(x.last_sent_at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa gửi';
+   const state=x.enabled?'<span class="positive">Đang bật</span>':'<span class="muted">Đã tắt</span>';
+   const result=x.last_status==='success'?'<span class="positive">Thành công</span>':x.last_status==='failed'?'<span class="negative" title="'+esc(x.last_error||'')+'">Lỗi gửi</span>':'<span class="muted">Chưa chạy</span>';
+   return '<tr><td>'+esc(x.report_name)+'</td><td>'+shift+'</td><td><b>'+time+'</b></td><td>'+state+' · '+result+'</td><td>'+last+'</td><td><button class="secondary" data-zalo-toggle="'+x.id+'" data-enabled="'+(!x.enabled)+'">'+(x.enabled?'Tắt':'Bật')+'</button> <button class="danger" data-zalo-delete="'+x.id+'">Xóa</button></td></tr>';
+  }).join(''):'<tr><td colspan="6" class="muted">Chưa có lịch gửi. Hãy thêm lịch ở phía trên.</td></tr>';
+  if(status)status.textContent='Đã tải '+rows.length+' lịch. Múi giờ: Việt Nam (UTC+7).';
+  body?.querySelectorAll('[data-zalo-toggle]').forEach(b=>b.onclick=async()=>{
+   b.disabled=true;try{const {error}=await sb.from('zalo_report_schedules').update({enabled:b.dataset.enabled==='true',updated_at:new Date().toISOString()}).eq('id',b.dataset.zaloToggle);if(error)throw error;await loadZaloSchedules()}catch(e){if(status)status.textContent='Không cập nhật được lịch: '+e.message;b.disabled=false}
+  });
+  body?.querySelectorAll('[data-zalo-delete]').forEach(b=>b.onclick=async()=>{
+   if(!confirm('Xóa lịch gửi báo cáo này?'))return;b.disabled=true;
+   try{const {error}=await sb.from('zalo_report_schedules').delete().eq('id',b.dataset.zaloDelete);if(error)throw error;await loadZaloSchedules()}catch(e){if(status)status.textContent='Không xóa được lịch: '+e.message;b.disabled=false}
+  });
+ }catch(e){if(body)body.innerHTML='<tr><td colspan="6" class="negative">Lỗi tải lịch gửi.</td></tr>';if(status)status.textContent='Lỗi: '+e.message}
+}
+async function saveZaloSchedule(){
+ const status=$('zaloScheduleStatus'),name=$('zaloReportName').value.trim()||'Báo cáo sản xuất',shift=$('zaloReportShift').value,time=$('zaloReportTime').value;
+ if(!isAdminUser){if(status)status.textContent='Chỉ Admin được tạo lịch.';return}
+ if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)){if(status)status.textContent='Vui lòng chọn giờ gửi hợp lệ.';return}
+ const btn=$('zaloScheduleSave');btn.disabled=true;
+ try{
+  const {error}=await sb.from('zalo_report_schedules').insert({report_name:name,shift,send_time:time+':00',enabled:true,created_by:currentAuthUserId});
+  if(error)throw error;
+  if(status)status.textContent='Đã lưu lịch gửi '+time+' · '+(shift==='night'?'Ca đêm':'Ca ngày')+'.';
+  await loadZaloSchedules();
+ }catch(e){if(status)status.textContent='Không lưu được lịch: '+e.message}
+ finally{btn.disabled=false}
+}
+\nfunction updateInputKpis(){
  const rows=lines.map(line=>{
   let cp=2;
   for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}
@@ -1187,7 +1227,7 @@ async function clearProductionInputs(){
 }
 $('otEditToggle').onclick=toggleOTEditMode;$('otBulkApply').onclick=applyOTBulkValue;$('otBulkSave').onclick=saveOTBulkChanges;$('manpowerSave').onclick=()=>saveResourceTable('perf_manpower',manpowerData,[], 'manpowerStatus');$('otSave').onclick=()=>saveResourceTable('perf_ot_daily',otData,[],'otStatus');$('modelManpowerStandardReload').onclick=loadModelManpowerStandardAdmin;$('modelManpowerStandardDate').onchange=loadModelManpowerStandardAdmin;$('modelManpowerStandardAdd').onclick=()=>appendModelManpowerStandardRow();$('modelManpowerStandardSave').onclick=saveModelManpowerStandards;
 $('issueSave').onclick=saveIssue;$('issueCancel').onclick=()=>{resetIssueForm();$('issueStatusMsg').textContent='Đã hủy chỉnh sửa.'};$('issueCsv').onclick=exportIssueCsv;$('issueStart').value=localDateTimeValue();
-$('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
+$('recoveryHours').onchange=updateProductionRecovery;$('recoveryCsv').onclick=exportProductionRecovery;$('accessUser').onchange=loadAccessRows;$('grantAccess').onclick=grantLineAccess;$('zaloScheduleSave').onclick=saveZaloSchedule;$('zaloScheduleReload').onclick=loadZaloSchedules;$('reloadAccounts').onclick=loadAccountAdmin;$('usageReload').onclick=loadUsage;$('auditReload').onclick=loadAuditLogs;$('createAccountInvite').onclick=createAccountInvite;$('openExcelImport').onclick=()=>{$('excelImportBox').classList.toggle('hidden')};$('previewLineExcel').onclick=previewLineExcel;$('commitLineExcel').onclick=commitLineExcel;
 $('login').onclick=async()=>{try{$('login').disabled=true;$('loginMsg').textContent='Đang đăng nhập...';const {data,error}=await sb.functions.invoke('username-login',{body:{username:$('username').value.trim().toLowerCase(),password:$('password').value}});if(error)throw error;if(data?.error)throw Error(data.error);if(!data?.session?.access_token||!data?.session?.refresh_token)throw Error('Không nhận được phiên đăng nhập.');const {error:sessionError}=await sb.auth.setSession(data.session);if(sessionError)throw sessionError;try{localStorage.removeItem('production-active-tab');localStorage.removeItem('production-active-group')}catch(e){}activateTab('overview');$('loginMsg').textContent='Đăng nhập thành công';await boot()}catch(e){$('loginMsg').textContent='Đăng nhập thất bại: '+e.message}finally{$('login').disabled=false}};$('logout').onclick=async()=>{try{localStorage.removeItem('production-active-tab');localStorage.removeItem('production-active-group')}catch(e){}await sb.auth.signOut();location.reload()};$('loadDay').onclick=loadDay;$('saveAll').onclick=saveAll;$('saveStageActuals').onclick=saveStageActuals;$('clearProductionData').onclick=clearProductionInputs;$('copyPrev').onclick=copyPrevious;$('addLine').onclick=()=>{lines.push(makeLine());render()};$('compareBtn').onclick=compare;$('riskCsv').onclick=exportRiskCsv;$('taBtn').onclick=buildTargetActualReport;$('taCsv').onclick=exportTargetActualCsv;$('reportBtn').onclick=buildPeriodReport;$('reportCsv').onclick=exportPeriodReport;$('historyLoad').onclick=loadHistory;$('exportCsv').onclick=exportCurrentCsv;$('auditTo').value=today();let auditStart=new Date();auditStart.setDate(auditStart.getDate()-30);$('auditFrom').value=auditStart.toLocaleDateString('en-CA');$('prodDate').value=today();$('historyTo').value=today();$('reportTo').value=today();$('taTo').value=today();let taStart=new Date();taStart.setDate(taStart.getDate()-6);$('taFrom').value=taStart.toLocaleDateString('en-CA');let reportStart=new Date();reportStart.setDate(reportStart.getDate()-6);$('reportFrom').value=reportStart.toLocaleDateString('en-CA');let histStart=new Date();histStart.setDate(histStart.getDate()-30);$('historyFrom').value=histStart.toLocaleDateString('en-CA');$('compare1').value=today();let prev=new Date();prev.setDate(prev.getDate()-1);$('compare2').value=prev.toLocaleDateString('en-CA');$('shift').onchange=loadDay;
 
 /* ERP OUTPUT: read-only view of independently synchronized ERP records */
@@ -1286,7 +1326,7 @@ function renderErpOutputRows(){
  $('erpOutputLineRows').innerHTML=linesOut.length?linesOut.map(x=>'<tr><td>'+esc(x.line)+'</td><td>'+esc(x.model||'—')+'</td><td>'+fmt(x.input)+'</td><td>'+fmt(x.output)+'</td><td>'+fmt(x.output?x.output/x.hours.filter(v=>v>0).length:0)+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Chưa có dữ liệu Output theo Line.</td></tr>';
 }
 
-async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved,username').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(profile.username||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='editor'?'Editor':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isEditorUser=profile.role==='editor';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){
+async function boot(){let {data:{user}}=await sb.auth.getUser();if(!user)return;currentAuthUserId=user.id;const {data:profile,error}=await sb.from('profiles').select('role,approved,username').eq('id',user.id).maybeSingle();if(error||!profile||!profile.approved){$('loginMsg').textContent='Tài khoản chưa được duyệt hoặc chưa có hồ sơ truy cập. Vui lòng liên hệ Admin.';return}$('loginPanel').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');$('userLabel').textContent=(profile.username||'Đã đăng nhập')+' · '+(profile.role==='admin'?'Admin':profile.role==='editor'?'Editor':profile.role==='viewer'?'Viewer':'User');isAdminUser=profile.role==='admin';isEditorUser=profile.role==='editor';isViewerUser=profile.role==='viewer';$('changePasswordOpen').classList.remove('hidden');$('changePasswordOpen').onclick=()=> $('changePasswordPanel').classList.toggle('hidden');$('changePasswordCancel').onclick=()=> $('changePasswordPanel').classList.add('hidden');$('changePasswordSave').onclick=changeOwnPassword;if(isAdminUser){$('accessPanel').classList.remove('hidden');$('adminTabButton').classList.remove('hidden');$('addLine').classList.remove('hidden');$('openExcelImport').classList.remove('hidden');await loadAccessPanel();await loadZaloSchedules();$('modelManpowerStandardDate').value=today();await loadModelManpowerStandardAdmin();await loadUsage()}else{$('addLine').classList.add('hidden');$('copyPrev').classList.add('hidden');$('openExcelImport').classList.add('hidden')}if(isViewerUser){
  document.body.classList.add('viewer-mode');
  ['manpowerSave','otSave','saveAll','addLine','copyPrev','openExcelImport','accessPanel','adminTabButton'].forEach(id=>$(id)?.classList.add('hidden'));
  document.querySelectorAll('#app input,#app select,#app textarea,#app [contenteditable=true]').forEach(el=>{el.disabled=true;if('readOnly' in el)el.readOnly=true;el.setAttribute('aria-disabled','true')});
