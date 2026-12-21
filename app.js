@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v2';
+window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v3';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
