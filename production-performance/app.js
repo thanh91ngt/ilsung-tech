@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-production-assistant-voice-v2';
+window.__ILSUNG_BUILD_ID='20261222-zalo-assistant-v1';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -1613,18 +1613,36 @@ function initProductionAssistant(){
   const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
   const body=document.createElement('div');body.className='assistant-message-body';body.textContent=text;
   item.append(label,body);
-  if(role!=='user'){const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});item.append(copy)}
+  if(role!=='user'){
+   const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';
+   copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});
+   const zalo=document.createElement('button');zalo.type='button';zalo.className='assistant-zalo-send';zalo.textContent='↗ Gửi vào nhóm SLD SX Ca C';
+   zalo.addEventListener('click',async()=>{
+    const reportText=body.textContent.trim();if(!reportText||zalo.disabled)return;
+    zalo.disabled=true;zalo.textContent='Đang gửi vào Zalo...';status.textContent='Đang gửi báo cáo đến nhóm SLD SX Ca C...';
+    try{
+     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText}});
+     if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được dịch vụ gửi Zalo').slice(0,400))}
+     if(!data?.ok)throw new Error(data?.error||'Zalo chưa xác nhận gửi báo cáo.');
+     zalo.textContent='✓ Đã gửi vào nhóm Zalo';zalo.classList.add('sent');
+     status.textContent='Đã gửi báo cáo vào nhóm SLD SX Ca C.';
+    }catch(e){zalo.disabled=false;zalo.textContent='↗ Thử gửi lại vào nhóm Zalo';status.textContent='Gửi Zalo thất bại: '+e.message}
+   });
+   item.append(copy,zalo);
+  }
   messages.append(item);messages.scrollTop=messages.scrollHeight;return item;
  };
  const run=async(prompt)=>{
   const message=String(prompt||'').trim();if(!message)return;
   addMessage('user',message);input.value='';send.disabled=true;status.textContent='Đang đọc dữ liệu ERP và Production Performance...';
   const pending=addMessage('bot','Đang phân tích dữ liệu thực tế, vui lòng chờ...');
+  const pendingZalo=pending.querySelector('.assistant-zalo-send');if(pendingZalo)pendingZalo.disabled=true;
   try{
    const {data,error}=await sb.functions.invoke('production-assistant',{body:{message}});
    if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
    pending.querySelector('.assistant-message-body').textContent=data.answer||'Chưa có nội dung trả lời.';
+   if(pendingZalo)pendingZalo.disabled=false;
    status.textContent='Đã cập nhật từ Supabase · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
   }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
   finally{send.disabled=false;messages.scrollTop=messages.scrollHeight;input.focus()}
