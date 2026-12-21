@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v3';
+window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v4-autorefresh';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -1649,16 +1649,40 @@ function initProductionAssistant(){
   });
   const note=document.createElement('small');note.textContent='Danh sách chỉ gồm nhóm mà Bot đã nhận được sự kiện. Muốn thêm nhóm mới, hãy thêm Bot vào nhóm và @nhắc Bot một lần.';managePanel.append(note);
  };
- const loadZaloGroups=async()=>{
-  if(!groupHost)return;
-  groupHost.textContent='Đang tải nhóm Zalo...';
-  try{const data=await callZaloGroups({action:'list'});zaloGroups=data.groups||[];canManageZalo=!!data.can_manage;defaultZaloGroup=data.default_chat_id||'';
+ let groupRefreshBusy=false,lastGroupRefresh=0;
+ const groupActions=manageToggle?.parentElement;
+ const refreshGroupsButton=document.createElement('button');
+ refreshGroupsButton.type='button';refreshGroupsButton.className='assistant-zalo-manage-toggle';
+ refreshGroupsButton.textContent='↻ Làm mới nhóm';refreshGroupsButton.title='Đồng bộ lại danh sách nhóm đã được Bot ghi nhận';
+ if(groupActions)groupActions.insertBefore(refreshGroupsButton,manageToggle||null);
+ const loadZaloGroups=async({quiet=false}={})=>{
+  if(!groupHost||groupRefreshBusy)return;
+  groupRefreshBusy=true;
+  if(refreshGroupsButton)refreshGroupsButton.disabled=true;
+  if(!quiet&&!zaloGroups.length)groupHost.textContent='Đang tải nhóm Zalo...';
+  try{
+   const data=await callZaloGroups({action:'list'});
+   zaloGroups=Array.isArray(data.groups)?data.groups:[];
+   canManageZalo=!!data.can_manage;defaultZaloGroup=data.default_chat_id||'';
    if(manageToggle)manageToggle.hidden=!canManageZalo;
    renderGroupPicker();renderGroupManager();
-  }catch(e){groupHost.textContent='Không tải được nhóm Zalo: '+e.message;status.textContent=e.message}
+   lastGroupRefresh=Date.now();
+   if(!quiet)status.textContent='Đã đồng bộ '+zaloGroups.length+' nhóm Zalo lúc '+new Date(lastGroupRefresh).toLocaleTimeString('vi-VN')+'. Nhóm mới sẽ xuất hiện sau khi Zalo gửi sự kiện/tin nhắn đầu tiên về webhook.';
+  }catch(e){
+   if(!quiet||!zaloGroups.length)groupHost.textContent='Không tải được nhóm Zalo: '+e.message;
+   if(!quiet)status.textContent='Không thể đồng bộ nhóm Zalo: '+e.message;
+  }finally{
+   groupRefreshBusy=false;
+   if(refreshGroupsButton)refreshGroupsButton.disabled=false;
+  }
  };
+ if(refreshGroupsButton)refreshGroupsButton.addEventListener('click',()=>loadZaloGroups());
  if(manageToggle)manageToggle.addEventListener('click',()=>{if(managePanel)managePanel.hidden=!managePanel.hidden;manageToggle.textContent=managePanel&&!managePanel.hidden?'Đóng quản lý nhóm':'Quản lý nhóm'});
  loadZaloGroups();
+ // Keep the picker current while the page is open. Zalo only exposes a group
+ // to this app after a webhook event containing that group's chat.id arrives.
+ window.setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastGroupRefresh>=20000)loadZaloGroups({quiet:true})},20000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastGroupRefresh>=5000)loadZaloGroups({quiet:true})});
  const addMessage=(role,text)=>{
   const item=document.createElement('div');item.className='assistant-message '+(role==='user'?'assistant-user':'assistant-bot');
   const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
