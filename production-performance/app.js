@@ -1687,7 +1687,9 @@ function initProductionAssistant(){
   const item=document.createElement('div');item.className='assistant-message '+(role==='user'?'assistant-user':'assistant-bot');
   const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
   const body=document.createElement('div');body.className='assistant-message-body';body.textContent=text;
-  item.append(label,body);
+  item._assistantImages=[];
+  const dashboard=document.createElement('div');dashboard.className='assistant-dashboard-pages';item._assistantDashboard=dashboard;
+  item.append(label,body,dashboard);
   if(role!=='user'){
    const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});
@@ -1697,7 +1699,7 @@ function initProductionAssistant(){
     if(!chat_ids.length){status.textContent='Hãy chọn ít nhất một nhóm Zalo trước khi gửi.';return}
     zalo.disabled=true;zalo.textContent='Đang gửi báo cáo...';status.textContent='Đang gửi đến '+chat_ids.length+' nhóm Zalo...';
     try{
-     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText,chat_ids}});
+     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText,images:item._assistantImages||[],chat_ids}});
      if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được dịch vụ gửi Zalo').slice(0,400))}
      if(!data?.ok){const sent=data?.sent_groups||[],failed=data?.failed_groups||[];if(sent.length){zalo.textContent='✓ Đã gửi một phần';zalo.classList.add('sent');status.textContent='Đã gửi: '+sent.map(x=>x.label).join(', ')+'. Chưa gửi: '+failed.map(x=>x.label).join(', ')+'. Không nhấn gửi lại để tránh trùng tin.';return}throw new Error((data?.error||'Gửi Zalo thất bại.')+' '+failed.map(x=>x.label).join(', '))}
      zalo.textContent='✓ Đã gửi đến '+data.sent_groups.length+' nhóm';zalo.classList.add('sent');
@@ -1718,6 +1720,9 @@ function initProductionAssistant(){
    if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
    pending.querySelector('.assistant-message-body').textContent=data.answer||'Chưa có nội dung trả lời.';
+   pending._assistantImages=Array.isArray(data.images)?data.images:[];
+   const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
+   pending._assistantImages.forEach((base64,index)=>{const figure=document.createElement('figure');figure.className='assistant-dashboard-page';const image=document.createElement('img');image.src='data:image/png;base64,'+base64;image.alt='Dashboard báo cáo trang '+(index+1);image.loading='lazy';figure.append(image);const caption=document.createElement('figcaption');caption.textContent='Dashboard · Trang '+(index+1)+'/'+pending._assistantImages.length;figure.append(caption);dashboard.append(figure)});
    if(pendingZalo)pendingZalo.disabled=false;
    status.textContent='Đã cập nhật từ Supabase · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
   }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
@@ -1739,3 +1744,5 @@ function initProductionAssistant(){
 }
 document.addEventListener('DOMContentLoaded',initProductionAssistant);
 
+
+.assistant-dashboard-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px;max-width:100%;}.assistant-dashboard-page{margin:0;min-width:0;}.assistant-dashboard-page img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border-color,#d9e0e8);background:#eef2f7;}.assistant-dashboard-page figcaption{font-size:12px;opacity:.7;margin-top:4px;text-align:right;}
