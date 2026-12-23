@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261222-zalo-group-picker-v4-autorefresh';
+window.__ILSUNG_BUILD_ID='20261223-auto-resource-only-manpower-ot-v1';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -243,7 +243,9 @@ function isSupportProductionLineName(value){
  const name=normalizeProductionLineKey(value);
  return name==='vp'||name==='vat lieu';
 }
-function getDisplayProductionLines(){return lines.filter(line=>!isSupportProductionLineName(line.line_name))}
+function isAutoResourceLineName(value){return /^auto(?:\s|$)/i.test(normalizeProductionLineKey(value))}
+function getResourceProductionLines(){return lines.filter(line=>!isSupportProductionLineName(line.line_name))}
+function getDisplayProductionLines(){return getResourceProductionLines().filter(line=>!isAutoResourceLineName(line.line_name))}
 function isDisplayProductionLineName(value){return !isSupportProductionLineName(value)}
 
 function render(){sortProductionLines(); $('lineRows').innerHTML=lines.map(l=>`<tr data-id="${l.id}"><td><input class="lineinput" data-f="line_name" value="${esc(l.line_name)}" ${isAdminUser?'':'disabled title="Chỉ Admin được sửa cấu hình Line"'}></td><td><input class="lineinput" data-f="model" value="${esc(l.model)}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.1" data-f="uph" value="${l.uph}" ${isAdminUser?'':'disabled'}></td><td><input type="number" min="0" step="0.5" data-f="ot_hours" value="${l.ot_hours}" ${isAdminUser?'':'disabled'}></td><td><input class="production-goal" type="number" value="${productionGoal(l)}" readonly tabindex="-1" aria-label="Mục tiêu sản xuất tự động"></td><td><select data-f="meal_minutes" ${isAdminUser?'':'disabled'}><option value="40" ${l.meal_minutes===40?'selected':''}>40 phút</option><option value="70" ${l.meal_minutes===70?'selected':''}>70 phút</option>${l.meal_minutes===30?'<option value="30" selected>30 phút (dữ liệu cũ)</option>':''}${l.meal_minutes===60?'<option value="60" selected>60 phút (dữ liệu cũ)</option>':''}</select></td>${l.checkpoints.map((c,cp)=>{const cpLocked=isCheckpointLocked(l,cp);if(cp===3)return `<td><input type="number" min="0" data-cp="3" data-f="machine_press" value="${c.machine_press}" ${cpLocked?'disabled title="Mốc 19h/07h đã khóa"':''}></td>`;return `<td>${fmt(target(cp,l))}</td><td><input type="number" min="0" data-cp="${cp}" data-f="machine_press" value="${c.machine_press}" ${cpLocked?'disabled title="Mốc đã qua hoặc đã lưu, không thể sửa"':''}></td><td>${fmt(pct(c.machine_press,target(cp,l)))}%</td><td><input type="number" min="0" data-cp="${cp}" data-f="scan" value="${erpScanAtCheckpoint(l,cp)??c.scan}" ${erpScanAtCheckpoint(l,cp)!==null?'disabled readonly title="Scan tự động lấy lũy kế từ ERP OUTPUT"':cpLocked?'disabled title="Mốc đã qua hoặc đã lưu, không thể sửa"':''}></td><td>${fmt(pct(c.scan,target(cp,l)))}%</td>`}).join('')}<td><b>${fmt(forecast(l))}</b></td><td class="${productionGoal(l)>0&&forecast(l)>=productionGoal(l)?'positive':productionGoal(l)>0&&forecast(l)/productionGoal(l)>=.9?'':'negative'}">${productionGoal(l)>0?fmt(forecast(l)/productionGoal(l)*100)+'%':'—'}</td><td>${isAdminUser?`<button class="danger" data-delete="${l.id}">Xóa</button>`:'<span class="muted">User</span>'}</td></tr>`).join('');$('lineRows').querySelectorAll('input,select').forEach(el=>el.addEventListener('change',e=>{let tr=e.target.closest('tr'),l=lines.find(x=>x.id===tr.dataset.id),f=e.target.dataset.f,cp=e.target.dataset.cp;if(cp!==undefined)l.checkpoints[Number(cp)][f]=Number(e.target.value||0);else if(['uph','meal_minutes','ot_hours'].includes(f))l[f]=Number(String(e.target.value||0).replace(',','.'));else l[f]=e.target.value;render();if(f==='model'){const mapped=modelManpowerStandards.get(normalizeModelKey(l.model));if(mapped&&l.dbid){const d={...(manpowerData.get(l.dbid)||{}),standard_employee:Number(mapped.standard_employee_mp||0)};manpowerData.set(l.dbid,d);renderResourcePanels();$('manpowerStatus').textContent='Đã tự nhận tiêu chuẩn Nhân viên theo Model. Nhấn Lưu dữ liệu sản xuất hoặc Lưu dữ liệu nhân lực để ghi nhận.'}}if(f==='ot_hours'){renderResourcePanels();$('otStatus').textContent='Đã cập nhật đăng ký OT tạm thời theo số giờ vừa chọn. Nhấn Lưu dữ liệu ở tab Nhập liệu để ghi nhận chính thức.'}}));$('lineRows').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{const gone=lines.find(l=>l.id===b.dataset.delete);if(!gone)return;if(gone.dbid){const {error}=await sb.from('perf_lines').delete().eq('id',gone.dbid);if(error){msg('Lỗi xóa Line: '+error.message);return}}lines=lines.filter(l=>l.id!==b.dataset.delete);render();msg('Đã xóa Line khỏi ngày đang mở.')});renderStagePanel();renderStageFlow();updateProductionManager();updateRiskPanel();updateProductionRecovery();updateInputKpis();applyAllTabLocks();refreshCheckpointEditability()}
@@ -1308,7 +1310,7 @@ function renderOTHoursSummary(){
 function renderResourcePanels(){
  deriveOTRegistrations();
  const fields=['employee','leader','support'],otFields=['1','2','25','3','35'];
- const manpowerLines=getDisplayProductionLines().filter(l=>l.dbid).slice().sort((a,b)=>{
+ const manpowerLines=getResourceProductionLines().filter(l=>l.dbid).slice().sort((a,b)=>{
   const score=line=>{const d=manpowerData.get(line.dbid)||{},mapped=modelManpowerStandards.get(normalizeModelKey(line.model)),std={employee:mapped?Number(mapped.standard_employee_mp||0):Number(d.standard_employee||0),leader:Number(d.standard_leader||0),support:Number(d.standard_support||0)};return ['employee','leader','support'].reduce((v,k)=>v+Math.max(0,std[k]-Number(d['actual_'+k]||0)),0)};
   return score(b)-score(a);
  });
@@ -1687,7 +1689,9 @@ function initProductionAssistant(){
   const item=document.createElement('div');item.className='assistant-message '+(role==='user'?'assistant-user':'assistant-bot');
   const label=document.createElement('div');label.className='assistant-message-label';label.textContent=role==='user'?'Bạn':'ILSUNG-Tech Assistant';
   const body=document.createElement('div');body.className='assistant-message-body';body.textContent=text;
-  item.append(label,body);
+  item._assistantImages=[];
+  const dashboard=document.createElement('div');dashboard.className='assistant-dashboard-pages';item._assistantDashboard=dashboard;
+  item.append(label,body,dashboard);
   if(role!=='user'){
    const copy=document.createElement('button');copy.type='button';copy.className='assistant-copy';copy.textContent='Sao chép';
    copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body.textContent);status.textContent='Đã sao chép báo cáo.'}catch(e){status.textContent='Không thể sao chép trên trình duyệt này.'}});
@@ -1697,7 +1701,7 @@ function initProductionAssistant(){
     if(!chat_ids.length){status.textContent='Hãy chọn ít nhất một nhóm Zalo trước khi gửi.';return}
     zalo.disabled=true;zalo.textContent='Đang gửi báo cáo...';status.textContent='Đang gửi đến '+chat_ids.length+' nhóm Zalo...';
     try{
-     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText,chat_ids}});
+     const {data,error}=await sb.functions.invoke('production-assistant-zalo',{body:{text:reportText,images:item._assistantImages||[],chat_ids}});
      if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được dịch vụ gửi Zalo').slice(0,400))}
      if(!data?.ok){const sent=data?.sent_groups||[],failed=data?.failed_groups||[];if(sent.length){zalo.textContent='✓ Đã gửi một phần';zalo.classList.add('sent');status.textContent='Đã gửi: '+sent.map(x=>x.label).join(', ')+'. Chưa gửi: '+failed.map(x=>x.label).join(', ')+'. Không nhấn gửi lại để tránh trùng tin.';return}throw new Error((data?.error||'Gửi Zalo thất bại.')+' '+failed.map(x=>x.label).join(', '))}
      zalo.textContent='✓ Đã gửi đến '+data.sent_groups.length+' nhóm';zalo.classList.add('sent');
@@ -1718,6 +1722,9 @@ function initProductionAssistant(){
    if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
    pending.querySelector('.assistant-message-body').textContent=data.answer||'Chưa có nội dung trả lời.';
+   pending._assistantImages=Array.isArray(data.images)?data.images:[];
+   const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
+   pending._assistantImages.forEach((base64,index)=>{const figure=document.createElement('figure');figure.className='assistant-dashboard-page';const image=document.createElement('img');image.src='data:image/png;base64,'+base64;image.alt='Dashboard báo cáo trang '+(index+1);image.loading='lazy';figure.append(image);const caption=document.createElement('figcaption');caption.textContent='Dashboard · Trang '+(index+1)+'/'+pending._assistantImages.length;figure.append(caption);dashboard.append(figure)});
    if(pendingZalo)pendingZalo.disabled=false;
    status.textContent='Đã cập nhật từ Supabase · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
   }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
@@ -1739,3 +1746,5 @@ function initProductionAssistant(){
 }
 document.addEventListener('DOMContentLoaded',initProductionAssistant);
 
+
+const assistantDashboardStyle=document.createElement('style');assistantDashboardStyle.textContent=".assistant-dashboard-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px;max-width:100%;}.assistant-dashboard-page{margin:0;min-width:0;}.assistant-dashboard-page img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border-color,#d9e0e8);background:#eef2f7;}.assistant-dashboard-page figcaption{font-size:12px;opacity:.7;margin-top:4px;text-align:right;}";document.head.append(assistantDashboardStyle);
