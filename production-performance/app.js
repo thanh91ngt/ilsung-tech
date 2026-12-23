@@ -1721,7 +1721,7 @@ function initProductionAssistant(){
    const {data,error}=await sb.functions.invoke('production-assistant',{body:{message}});
    if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
-   pending.querySelector('.assistant-message-body').textContent=data.answer||'Chưa có nội dung trả lời.';
+   const answerBody=pending.querySelector('.assistant-message-body');if(data.image_only&&Array.isArray(data.images)&&data.images.length){answerBody.textContent='';answerBody.hidden=true}else{answerBody.hidden=false;answerBody.textContent=data.answer||'Chưa có nội dung trả lời.';}
    pending._assistantImages=Array.isArray(data.images)?data.images:[];
    const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
    pending._assistantImages.forEach((base64,index)=>{const figure=document.createElement('figure');figure.className='assistant-dashboard-page';const image=document.createElement('img');image.src='data:image/png;base64,'+base64;image.alt='Dashboard báo cáo trang '+(index+1);image.loading='lazy';figure.append(image);const caption=document.createElement('figcaption');caption.textContent='Dashboard · Trang '+(index+1)+'/'+pending._assistantImages.length;figure.append(caption);dashboard.append(figure)});
