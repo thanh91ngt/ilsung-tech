@@ -1299,11 +1299,16 @@ main table td textarea,
 .assistant-chat-shell{margin:18px 20px 10px;border:1px solid #304255;border-radius:13px;overflow:hidden;background:#0d141c}
 .assistant-chat-heading{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 15px;background:#172535;border-bottom:1px solid #304255}
 .assistant-chat-heading span{font-size:10px;color:#91a7bc}
-.assistant-messages{display:flex;flex-direction:column;gap:12px;padding:15px;max-height:430px;min-height:190px;overflow:auto}
+.assistant-messages{display:flex;flex-direction:column;gap:14px;padding:18px;max-height:72vh;min-height:460px;overflow:auto;scroll-behavior:smooth}
 .assistant-message{max-width:94%;padding:11px 13px;border:1px solid #2c4154;border-radius:11px;background:#172331;align-self:flex-start}
 .assistant-user{align-self:flex-end;background:#123d61;border-color:#24618c}
 .assistant-message-label{font-size:10px;color:#90b8d8;font-weight:800;margin-bottom:6px}
 .assistant-message-body{font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;color:#e7eef7}
+.assistant-message:has(.assistant-dashboard-pages){width:100%;max-width:100%;box-sizing:border-box}
+.assistant-dashboard-pages{display:flex;flex-direction:column;gap:14px;width:100%;margin-top:12px}
+.assistant-dashboard-page{width:100%;margin:0;padding:10px;border:1px solid #344b60;border-radius:10px;background:#0b141e;box-sizing:border-box}
+.assistant-dashboard-page img{display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain;border-radius:6px;background:#fff}
+.assistant-dashboard-page figcaption{padding:7px 2px 0;color:#9fb7ca;font-size:11px;text-align:center}
 .assistant-copy{margin-top:8px;padding:5px 9px!important;background:#263c50!important;color:#cde5f8!important;font-size:10px;border:1px solid #3b5871}
 .assistant-composer{padding:12px;background:#131f2b;border-top:1px solid #304255}
 .assistant-composer textarea{width:100%;min-height:62px;resize:vertical;background:#0b121a!important;color:#f1f6fb!important;border:1px solid #40566a!important;border-radius:9px;padding:11px!important;font-size:13px;line-height:1.5}
