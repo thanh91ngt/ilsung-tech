@@ -1715,7 +1715,7 @@ function initProductionAssistant(){
  };
  const run=async(prompt)=>{
   const message=String(prompt||'').trim();if(!message)return;
-  const history=conversation.slice(-8);conversation.push({role:'user',content:message});
+  const history=conversation.filter(x=>x&&x.role==='user').slice(-6);conversation.push({role:'user',content:message});
   addMessage('user',message);input.value='';send.disabled=true;status.textContent='Đang đọc dữ liệu ERP và Production Performance...';
   const pending=addMessage('bot','Đang phân tích dữ liệu thực tế, vui lòng chờ...');
   const pendingZalo=pending.querySelector('.assistant-zalo-send');if(pendingZalo)pendingZalo.disabled=true;
