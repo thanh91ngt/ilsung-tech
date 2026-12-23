@@ -1610,7 +1610,7 @@ initModuleTabs();bindTabEditButtons();$('editModelStandardData').onclick=()=>{se
 function initProductionAssistant(){
  const root=document.querySelector('[data-tab="assistant"]');if(!root||root.dataset.bound==='1')return;root.dataset.bound='1';
  const input=document.getElementById('assistantInput'),send=document.getElementById('assistantSend'),mic=document.getElementById('assistantMic'),messages=document.getElementById('assistantMessages'),status=document.getElementById('assistantStatus');
- let recognition=null,listening=false;
+ let recognition=null,listening=false;const conversation=[];
  const groupHost=document.getElementById('assistantZaloGroups'),managePanel=document.getElementById('assistantZaloManagePanel'),manageToggle=document.getElementById('assistantZaloManageToggle');
  const selectedStorageKey='ilsung-zalo-report-groups-v2';
  let zaloGroups=[],canManageZalo=false,defaultZaloGroup='';
@@ -1715,13 +1715,15 @@ function initProductionAssistant(){
  };
  const run=async(prompt)=>{
   const message=String(prompt||'').trim();if(!message)return;
+  const history=conversation.slice(-8);conversation.push({role:'user',content:message});
   addMessage('user',message);input.value='';send.disabled=true;status.textContent='Đang đọc dữ liệu ERP và Production Performance...';
   const pending=addMessage('bot','Đang phân tích dữ liệu thực tế, vui lòng chờ...');
   const pendingZalo=pending.querySelector('.assistant-zalo-send');if(pendingZalo)pendingZalo.disabled=true;
   try{
-   const {data,error}=await sb.functions.invoke('production-assistant',{body:{message}});
+   const {data,error}=await sb.functions.invoke('production-assistant',{body:{message,history}});
    if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
+   conversation.push({role:'assistant',content:String(data.answer||'')});
    const answerBody=pending.querySelector('.assistant-message-body');if(data.image_only&&Array.isArray(data.images)&&data.images.length){answerBody.textContent='';answerBody.hidden=true}else{answerBody.hidden=false;answerBody.textContent=data.answer||'Chưa có nội dung trả lời.';}
    pending._assistantImages=Array.isArray(data.images)?data.images:[];
    const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
