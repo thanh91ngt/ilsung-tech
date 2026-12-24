@@ -19,7 +19,7 @@ Project: `otptuwchthyjgvokldbm`
 4. Save.
 
 Optional:
-- `OPENAI_MODEL` = `gpt-5.4`
+- `OPENAI_MODEL` = `gpt-6.2-sol`
 
 Do not create a `SUPABASE_*` secret; that prefix is reserved by Supabase. New Edge Function secrets are available to deployed functions immediately; no redeploy is needed.
 
