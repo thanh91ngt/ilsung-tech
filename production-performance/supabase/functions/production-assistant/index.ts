@@ -417,7 +417,7 @@ async function answerQuery(text:string,history:any[]=[]){
  return await report(prompt);
 }
 
-const OPENAI_MODEL=Deno.env.get("OPENAI_MODEL")||"gpt-6.2-sol";
+const GROQ_MODEL=Deno.env.get("GROQ_MODEL")||"openai/gpt-oss-120b";
 const AI_INSTRUCTIONS=`Bạn là Trợ lý điều hành sản xuất của IL SUNG TECH. Trả lời bằng tiếng Việt rõ ràng, chuyên nghiệp, súc tích.
 Bạn phải dùng công cụ query_production_data trước khi kết luận bất kỳ số liệu vận hành nào. Không tự suy đoán hoặc bịa số liệu, nguyên nhân, trạng thái dữ liệu.
 Hãy hiểu ngữ cảnh nhiều lượt: giữ nguyên ngày, ca, mốc giờ, Line và chủ đề từ hội thoại trước trừ khi người dùng đổi rõ ràng. Với câu hỏi tiếp nối như "còn Line đó?", "vì sao?", hãy tự diễn giải câu hỏi trước và truy vấn đầy đủ.
@@ -427,20 +427,20 @@ Scan sản xuất phải lấy từ ERP Output, không thay bằng dữ liệu n
 Nếu dữ liệu thiếu, nói rõ dữ liệu/nguồn/ngày/ca/mốc giờ thiếu; không được nói "không có dữ liệu" chung chung nếu chưa xác định nguồn. Không tự bịa ví dụ thành dữ liệu thực tế.
 Không được thay đổi dữ liệu, cập nhật, xóa, gửi hoặc thực hiện thao tác ghi. Chỉ truy vấn và phân tích.
 Trình bày kết quả theo thứ tự: kết luận chính, số liệu quan trọng, bất thường/rủi ro, hành động đề xuất. Nêu rõ phạm vi thời gian và nguồn dữ liệu khi có.`;
-async function openAIAnswerQuery(message:string,history:any[]=[]){
- const apiKey=Deno.env.get("OPENAI_API_KEY");
- if(!apiKey)return {answer:await answerQuery(message,history),reportText:"",usedAI:false};
+async function groqAnswerQuery(message:string,history:any[]=[]){
+ const apiKey=Deno.env.get("GROQ_API_KEY");
+ if(!apiKey)throw new Error("GROQ_API_KEY chưa được cấu hình trong Supabase Manpower. Hãy thêm Secret GROQ_API_KEY để bật Groq Free.");
  const input:any[]=[];
  for(const item of history.slice(-8))input.push({role:item.role,content:item.content});
  input.push({role:"user",content:message});
  const tools=[{type:"function",name:"query_production_data",description:"Truy vấn báo cáo vận hành thực tế trong Supabase/ERP. Bắt buộc gọi trước khi đưa ra số liệu hoặc kết luận vận hành.",strict:true,parameters:{type:"object",properties:{query:{type:"string",description:"Câu truy vấn đầy đủ, bao gồm ngày, ca, mốc giờ, Line và ngữ cảnh đã kế thừa."},report_type:{type:"string",enum:["production","compare","manpower","ot","stop_line","general"]}},required:["query","report_type"],additionalProperties:false}}];
  const call=async(payload:any)=>{
-  const res=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const res=await fetch("https://api.groq.com/openai/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await res.json();
-  if(!res.ok)throw new Error("OpenAI API ("+res.status+"): "+String(data?.error?.message||"Không thể xử lý yêu cầu").slice(0,300));
+  if(!res.ok)throw new Error("Groq API ("+res.status+"): "+String(data?.error?.message||"Không thể xử lý yêu cầu").slice(0,300));
   return data;
  };
- const first=await call({model:OPENAI_MODEL,instructions:AI_INSTRUCTIONS,input,tools,tool_choice:"auto",max_output_tokens:1400});
+ const first=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input,tools,tool_choice:"auto",max_output_tokens:1000});
  const calls=(first.output||[]).filter((x:any)=>x.type==="function_call"&&x.name==="query_production_data");
  if(!calls.length)return {answer:String(first.output_text||"Tôi chưa thể xác định yêu cầu. Anh có thể nói rõ muốn xem sản xuất, so sánh, nhân lực, OT hay Stop line."),reportText:"",usedAI:true};
  const callOutputs:any[]=[];
@@ -458,7 +458,7 @@ async function openAIAnswerQuery(message:string,history:any[]=[]){
   callOutputs.push({type:"function_call_output",call_id:c.call_id,output:reportText});
  }
  const secondInput=[...input,...(first.output||[]),...callOutputs];
- const second=await call({model:OPENAI_MODEL,instructions:AI_INSTRUCTIONS,input:secondInput,max_output_tokens:1800});
+ const second=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input:secondInput,max_output_tokens:1200});
  const answer=String(second.output_text||("Đã truy vấn dữ liệu nhưng chưa tạo được phần nhận định. Dữ liệu truy vấn:\n"+reportText)).trim();
  return {answer,reportText,usedAI:true};
 }
@@ -529,20 +529,23 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),message=String(body?.message||"").trim(),history=Array.isArray(body?.history)?body.history.slice(-8).filter((x:any)=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map((x:any)=>({role:x.role,content:x.content.slice(0,1200)})):[];
   if(!message)return Response.json({ok:false,error:"Bạn chưa nhập câu hỏi."},{status:400,headers:cors});
   if(message.length>2000)return Response.json({ok:false,error:"Câu hỏi tối đa 2.000 ký tự."},{status:400,headers:cors});
-  const aiResult=await openAIAnswerQuery(message,history);
+  const aiResult=await groqAnswerQuery(message,history);
   const answer=aiResult.answer;
   const dashboardSource=aiResult.reportText||answer;
   const images=answer.startsWith("📌 KẾT QUẢ CÂU HỎI")||answer.startsWith("📌 PHÂN TÍCH")?[]:await buildAssistantDashboard(dashboardSource);
   const imageOnly=/\bot\b|báo cáo ot|overtime/i.test(message)&&/ca đêm|ca dem|night/i.test(message);
-  return Response.json({ok:true,answer,images,image_only:imageOnly,ai_mode:aiResult.usedAI?"openai":"legacy_fallback",source:"Supabase · ERP Output · Production Performance",generated_at:new Date().toISOString()},{headers:cors});
+  return Response.json({ok:true,answer,images,image_only:imageOnly,ai_mode:"groq",ai_provider:"groq",model:GROQ_MODEL,source:"Supabase · ERP Output · Production Performance",generated_at:new Date().toISOString()},{headers:cors});
  }catch(e){
   const detail=String(e);
   console.error("production-assistant error",e);
-  if(/OpenAI API \(429\):.*(no credits remaining|insufficient_quota|billing hard limit|exceeded your current quota)/i.test(detail)){
-    return Response.json({ok:false,code:"OPENAI_INSUFFICIENT_CREDITS",error:"OpenAI API đã xác thực yêu cầu nhưng tài khoản API không còn credits. Vui lòng thêm credits hoặc kiểm tra Billing tại https://platform.openai.com/settings/organization/billing/ rồi thử lại. Báo cáo chưa được tạo; hệ thống không gửi dữ liệu chưa hoàn thành vào Zalo."},{status:402,headers:cors});
+  if(/GROQ_API_KEY chưa được cấu hình/i.test(detail)){
+    return Response.json({ok:false,code:"GROQ_KEY_MISSING",error:detail},{status:503,headers:cors});
   }
-  if(/OpenAI API \(401\)/i.test(detail)){
-    return Response.json({ok:false,code:"OPENAI_INVALID_KEY",error:"OpenAI từ chối API key (401). Hãy kiểm tra OPENAI_API_KEY trong Supabase Secrets."},{status:502,headers:cors});
+  if(/Groq API \(429\)/i.test(detail)){
+    return Response.json({ok:false,code:"GROQ_RATE_LIMIT",error:"Groq Free đã chạm giới hạn yêu cầu hoặc token. Hãy đợi theo thời gian reset của Groq rồi thử lại. Báo cáo chưa được tạo."},{status:429,headers:cors});
+  }
+  if(/Groq API \(401\)/i.test(detail)){
+    return Response.json({ok:false,code:"GROQ_INVALID_KEY",error:"Groq không chấp nhận API key (401). Kiểm tra Secret GROQ_API_KEY trong Supabase Manpower."},{status:502,headers:cors});
   }
   return Response.json({ok:false,error:"Không thể tạo báo cáo: "+detail.slice(0,350)},{status:500,headers:cors});
  }
