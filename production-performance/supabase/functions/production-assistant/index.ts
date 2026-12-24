@@ -448,7 +448,7 @@ async function groqAnswerQuery(message:string,history:any[]=[]){
  const extractText=(data:any)=>{
   if(typeof data?.output_text==="string"&&data.output_text.trim())return data.output_text.trim();
   const parts=(data?.output||[]).filter((x:any)=>x.type==="message").flatMap((x:any)=>Array.isArray(x.content)?x.content:[]);
-  return parts.filter((x:any)=>x.type==="output_text"||x.type==="text").map((x:any)=>String(x.text||"")).filter(Boolean).join("\\n").trim();
+  return parts.filter((x:any)=>x.type==="output_text"||x.type==="text").map((x:any)=>String(x.text||"")).filter(Boolean).join(String.fromCharCode(10)).trim();
  };
  const first=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input,tools,tool_choice:"auto",max_output_tokens:1000});
  const calls=(first.output||[]).filter((x:any)=>x.type==="function_call"&&x.name==="query_production_data");
