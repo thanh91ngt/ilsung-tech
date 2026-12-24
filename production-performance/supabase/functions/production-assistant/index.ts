@@ -417,7 +417,7 @@ async function answerQuery(text:string,history:any[]=[]){
  return await report(prompt);
 }
 
-const OPENAI_MODEL=Deno.env.get("OPENAI_MODEL")||"gpt-5.4";
+const OPENAI_MODEL=Deno.env.get("OPENAI_MODEL")||"gpt-6.2-sol";
 const AI_INSTRUCTIONS=`Bạn là Trợ lý điều hành sản xuất của IL SUNG TECH. Trả lời bằng tiếng Việt rõ ràng, chuyên nghiệp, súc tích.
 Bạn phải dùng công cụ query_production_data trước khi kết luận bất kỳ số liệu vận hành nào. Không tự suy đoán hoặc bịa số liệu, nguyên nhân, trạng thái dữ liệu.
 Hãy hiểu ngữ cảnh nhiều lượt: giữ nguyên ngày, ca, mốc giờ, Line và chủ đề từ hội thoại trước trừ khi người dùng đổi rõ ràng. Với câu hỏi tiếp nối như "còn Line đó?", "vì sao?", hãy tự diễn giải câu hỏi trước và truy vấn đầy đủ.
