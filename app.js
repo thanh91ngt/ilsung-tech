@@ -443,10 +443,58 @@ function compareCutoff(shift,selected='now'){
  return {completedHours:Math.max(0,Math.min(12,Math.floor(elapsed/60))),label:selected,now:null,manual:true};
 }
 async function getTotals(date,shift,completedHours=null){
- let query=sb.from('perf_erp_hourly_output').select('line_name,output_qty,hour_index').eq('production_date',date).eq('shift',shift);
+ let query=sb.from('perf_erp_hourly_output')
+  .select('line_name,team,model,output_qty,input_qty,hour_index,hour_start,hour_end,synced_at')
+  .eq('production_date',date).eq('shift',shift);
  if(completedHours!==null)query=query.lt('hour_index',completedHours);
  const {data,error}=await query;if(error)throw error;
- const totals=new Map();(data||[]).forEach(r=>{if(!isDisplayProductionLineName(r.line_name))return;const key=normalizeStageMatch(r.line_name);const item=totals.get(key)||{line:r.line_name,scan:0};item.scan+=Number(r.output_qty||0);totals.set(key,item)});return [...totals.values()]
+ // ERP đôi khi phát sinh nhiều mã Model cùng chứa lại nguyên một chuỗi số liệu
+ // tổng của cùng Line/Team. Chỉ khử trùng khi các chuỗi trùng khớp toàn bộ
+ // phần giờ giao nhau; không khử các Model có sản lượng thực sự khác nhau.
+ const lineGroups=new Map();
+ (data||[]).forEach(r=>{
+  if(!isDisplayProductionLineName(r.line_name))return;
+  const lineKey=normalizeStageMatch(r.line_name),teamKey=normalizeStageMatch(r.team||'');
+  if(!lineGroups.has(lineKey))lineGroups.set(lineKey,{line:r.line_name,teams:new Map()});
+  const lineGroup=lineGroups.get(lineKey);
+  if(!lineGroup.teams.has(teamKey))lineGroup.teams.set(teamKey,new Map());
+  const modelKey=String(r.model||'__NO_MODEL__');
+  const models=lineGroup.teams.get(teamKey);
+  if(!models.has(modelKey))models.set(modelKey,[]);
+  models.get(modelKey).push(r);
+ });
+ const sameHour=(a,b)=>Number(a.input_qty||0)===Number(b.input_qty||0)
+  &&Number(a.output_qty||0)===Number(b.output_qty||0)
+  &&String(a.hour_start||'')===String(b.hour_start||'')
+  &&String(a.hour_end||'')===String(b.hour_end||'');
+ const duplicateStream=(a,b)=>{
+  const bm=new Map(b.map(r=>[Number(r.hour_index),r]));
+  const overlap=a.filter(r=>bm.has(Number(r.hour_index)));
+  if(overlap.length<2||overlap.length/Math.min(a.length,b.length)<0.8)return false;
+  return overlap.every(r=>sameHour(r,bm.get(Number(r.hour_index))));
+ };
+ const totals=new Map();
+ lineGroups.forEach(group=>{
+  let lineTotal=0;
+  group.teams.forEach(models=>{
+   const clusters=[];
+   models.forEach(rows=>{
+    rows.sort((a,b)=>Number(a.hour_index)-Number(b.hour_index));
+    let cluster=clusters.find(c=>c.members.some(member=>duplicateStream(rows,member)));
+    if(!cluster){cluster={members:[],hours:new Map()};clusters.push(cluster)}
+    cluster.members.push(rows);
+    rows.forEach(r=>{
+     const hour=Number(r.hour_index),previous=cluster.hours.get(hour);
+     if(!previous||sameHour(r,previous)&&new Date(r.synced_at||0)>new Date(previous.synced_at||0)||!sameHour(r,previous)&&!cluster.members.some(member=>member!==rows&&member.some(x=>Number(x.hour_index)===hour&&sameHour(x,r)))){
+      cluster.hours.set(hour,r);
+     }
+    });
+   });
+   clusters.forEach(cluster=>cluster.hours.forEach(r=>{lineTotal+=Number(r.output_qty||0)}));
+  });
+  totals.set(normalizeStageMatch(group.line),{line:group.line,scan:lineTotal});
+ });
+ return [...totals.values()];
 }
 async function compare(){try{
  let a=$('compare1').value,b=$('compare2').value,sh=$('compareShift').value;
