@@ -457,7 +457,7 @@ async function openAIAnswerQuery(message:string,history:any[]=[]){
   else reportText=await answerQuery(query,history);
   callOutputs.push({type:"function_call_output",call_id:c.call_id,output:reportText});
  }
- const secondInput=[...input,...calls.slice(0,2),...callOutputs];
+ const secondInput=[...input,...(first.output||[]),...callOutputs];
  const second=await call({model:OPENAI_MODEL,instructions:AI_INSTRUCTIONS,input:secondInput,max_output_tokens:1800});
  const answer=String(second.output_text||("Đã truy vấn dữ liệu nhưng chưa tạo được phần nhận định. Dữ liệu truy vấn:\n"+reportText)).trim();
  return {answer,reportText,usedAI:true};
