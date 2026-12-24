@@ -1715,7 +1715,7 @@ function initProductionAssistant(){
  };
  const run=async(prompt)=>{
   const message=String(prompt||'').trim();if(!message)return;
-  const history=conversation.filter(x=>x&&x.role==='user').slice(-6);conversation.push({role:'user',content:message});
+  const history=conversation.slice(-8);conversation.push({role:'user',content:message});
   addMessage('user',message);input.value='';send.disabled=true;status.textContent='Đang đọc dữ liệu ERP và Production Performance...';
   const pending=addMessage('bot','Đang phân tích dữ liệu thực tế, vui lòng chờ...');
   const pendingZalo=pending.querySelector('.assistant-zalo-send');if(pendingZalo)pendingZalo.disabled=true;
@@ -1729,7 +1729,7 @@ function initProductionAssistant(){
    const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
    pending._assistantImages.forEach((base64,index)=>{const figure=document.createElement('figure');figure.className='assistant-dashboard-page';const image=document.createElement('img');image.src='data:image/png;base64,'+base64;image.alt='Dashboard báo cáo trang '+(index+1);image.loading='lazy';figure.append(image);const caption=document.createElement('figcaption');caption.textContent='Dashboard · Trang '+(index+1)+'/'+pending._assistantImages.length;figure.append(caption);dashboard.append(figure)});
    if(pendingZalo)pendingZalo.disabled=false;
-   status.textContent='Đã cập nhật từ Supabase · '+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
+   status.textContent=(data.ai_mode==='openai'?'OpenAI AI · ':'Chưa cấu hình OPENAI_API_KEY · chế độ dự phòng · ')+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
   }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
   finally{send.disabled=false;messages.scrollTop=messages.scrollHeight;input.focus()}
  };
