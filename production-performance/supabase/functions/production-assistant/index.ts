@@ -536,7 +536,14 @@ Deno.serve(async(req:Request)=>{
   const imageOnly=/\bot\b|báo cáo ot|overtime/i.test(message)&&/ca đêm|ca dem|night/i.test(message);
   return Response.json({ok:true,answer,images,image_only:imageOnly,ai_mode:aiResult.usedAI?"openai":"legacy_fallback",source:"Supabase · ERP Output · Production Performance",generated_at:new Date().toISOString()},{headers:cors});
  }catch(e){
+  const detail=String(e);
   console.error("production-assistant error",e);
-  return Response.json({ok:false,error:"Không thể tạo báo cáo: "+String(e).slice(0,350)},{status:500,headers:cors});
+  if(/OpenAI API \(429\):.*(no credits remaining|insufficient_quota|billing hard limit|exceeded your current quota)/i.test(detail)){
+    return Response.json({ok:false,code:"OPENAI_INSUFFICIENT_CREDITS",error:"OpenAI API đã xác thực yêu cầu nhưng tài khoản API không còn credits. Vui lòng thêm credits hoặc kiểm tra Billing tại https://platform.openai.com/settings/organization/billing/ rồi thử lại. Báo cáo chưa được tạo; hệ thống không gửi dữ liệu chưa hoàn thành vào Zalo."},{status:402,headers:cors});
+  }
+  if(/OpenAI API \(401\)/i.test(detail)){
+    return Response.json({ok:false,code:"OPENAI_INVALID_KEY",error:"OpenAI từ chối API key (401). Hãy kiểm tra OPENAI_API_KEY trong Supabase Secrets."},{status:502,headers:cors});
+  }
+  return Response.json({ok:false,error:"Không thể tạo báo cáo: "+detail.slice(0,350)},{status:500,headers:cors});
  }
 });
