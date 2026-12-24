@@ -27,9 +27,12 @@ function shiftDate(text:string, now:any) {
   const explicit=text.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/) ||
                  text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
   if (explicit) {
-    date = explicit[3]
-      ? explicit[3]+"-"+explicit[2].padStart(2,"0")+"-"+explicit[1].padStart(2,"0")
-      : explicit[1]+"-"+explicit[2]+"-"+explicit[3];
+    // ISO dates are captured as YYYY-MM-DD; Vietnamese dates as DD-MM-YYYY.
+    if (explicit[1].length === 4) {
+      date = explicit[1]+"-"+explicit[2].padStart(2,"0")+"-"+explicit[3].padStart(2,"0");
+    } else {
+      date = explicit[3]+"-"+explicit[2].padStart(2,"0")+"-"+explicit[1].padStart(2,"0");
+    }
   } else if (s.includes("hôm qua")||s.includes("hom qua")||s.includes("yesterday")) {
     const d=new Date(date+"T12:00:00+07:00"); d.setDate(d.getDate()-1);
     date=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
@@ -426,7 +429,9 @@ Mọi báo cáo sản xuất và so sánh sản xuất phải loại Line Auto. 
 Scan sản xuất phải lấy từ ERP Output, không thay bằng dữ liệu nhập máy ép/Scan ở Tab Nhập liệu. Target và thời gian làm việc phải theo công thức nghiệp vụ hiện có trong hệ thống.
 Nếu dữ liệu thiếu, nói rõ dữ liệu/nguồn/ngày/ca/mốc giờ thiếu; không được nói "không có dữ liệu" chung chung nếu chưa xác định nguồn. Không tự bịa ví dụ thành dữ liệu thực tế.
 Không được thay đổi dữ liệu, cập nhật, xóa, gửi hoặc thực hiện thao tác ghi. Chỉ truy vấn và phân tích.
-Trình bày kết quả theo thứ tự: kết luận chính, số liệu quan trọng, bất thường/rủi ro, hành động đề xuất. Nêu rõ phạm vi thời gian và nguồn dữ liệu khi có.`;
+Nếu người dùng chào hỏi, cảm ơn, hỏi khả năng hoặc hỏi hướng dẫn chung thì trả lời tự nhiên, giới thiệu ngắn gọn khả năng hỗ trợ; không gọi công cụ dữ liệu và không yêu cầu người dùng chọn lại danh mục.
+Nếu người dùng hỏi tình hình, báo cáo, so sánh, phân tích hoặc nhắc đến số liệu vận hành thì phải gọi query_production_data với loại báo cáo phù hợp.
+Trình bày kết quả theo thứ tự: kết luận chính, số liệu quan trọng, bất thường/rủi ro, hành động đề xuất.`;
 async function groqAnswerQuery(message:string,history:any[]=[]){
  const apiKey=Deno.env.get("GROQ_API_KEY");
  if(!apiKey)throw new Error("GROQ_API_KEY chưa được cấu hình trong Supabase Manpower. Hãy thêm Secret GROQ_API_KEY để bật Groq Free.");
@@ -440,9 +445,17 @@ async function groqAnswerQuery(message:string,history:any[]=[]){
   if(!res.ok)throw new Error("Groq API ("+res.status+"): "+String(data?.error?.message||"Không thể xử lý yêu cầu").slice(0,300));
   return data;
  };
+ const extractText=(data:any)=>{
+  if(typeof data?.output_text==="string"&&data.output_text.trim())return data.output_text.trim();
+  const parts=(data?.output||[]).filter((x:any)=>x.type==="message").flatMap((x:any)=>Array.isArray(x.content)?x.content:[]);
+  return parts.filter((x:any)=>x.type==="output_text"||x.type==="text").map((x:any)=>String(x.text||"")).filter(Boolean).join("\\n").trim();
+ };
  const first=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input,tools,tool_choice:"auto",max_output_tokens:1000});
  const calls=(first.output||[]).filter((x:any)=>x.type==="function_call"&&x.name==="query_production_data");
- if(!calls.length)return {answer:String(first.output_text||"Tôi chưa thể xác định yêu cầu. Anh có thể nói rõ muốn xem sản xuất, so sánh, nhân lực, OT hay Stop line."),reportText:"",usedAI:true};
+ if(!calls.length){
+  const conversational=extractText(first);
+  return {answer:conversational||"Xin chào! Tôi là IL SUNG-Tech Production Assistant. Tôi có thể hỗ trợ báo cáo sản xuất, Target/Output/Scan, phân tích từng Line, nhân lực, OT, Stop line và so sánh hai ngày. Anh cứ đặt câu hỏi tự nhiên, tôi sẽ tự xác định dữ liệu cần truy vấn.",reportText:"",usedAI:true};
+ }
  const callOutputs:any[]=[];
  let reportText="";
  for(const c of calls.slice(0,2)){
@@ -459,7 +472,7 @@ async function groqAnswerQuery(message:string,history:any[]=[]){
  }
  const secondInput=[...input,...(first.output||[]),...callOutputs];
  const second=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input:secondInput,max_output_tokens:1200});
- const answer=String(second.output_text||("Đã truy vấn dữ liệu nhưng chưa tạo được phần nhận định. Dữ liệu truy vấn:\n"+reportText)).trim();
+ const answer=extractText(second)||("Đã truy vấn dữ liệu thực tế. Dưới đây là kết quả nguồn dữ liệu:\n"+reportText);
  return {answer,reportText,usedAI:true};
 }
 
