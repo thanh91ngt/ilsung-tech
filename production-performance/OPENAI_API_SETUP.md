@@ -1,41 +1,39 @@
-# Production Assistant – OpenAI API setup
+# Production Assistant – Groq Free setup
 
-## 1. Create an OpenAI API key
-1. Sign in at https://platform.openai.com/.
-2. Open https://platform.openai.com/api-keys.
-3. Create a project API key for the IL Sung Tech Production Assistant.
-4. Copy it once and keep it private. Do not paste it into GitHub, app.js, index.html, browser storage, Zalo, or this repository.
+## 1. Create a Groq API key
+1. Sign in at https://console.groq.com/.
+2. Open https://console.groq.com/keys.
+3. Create an API key for the IL Sung Tech Production Assistant.
+4. Copy it once and keep it private. Never paste it into GitHub, app.js, browser storage, Zalo, or this repository.
 
-OpenAI API billing/credits are separate from ChatGPT subscriptions.
+Groq provides a Free plan with model-specific rate limits. The published base limits for `openai/gpt-oss-120b` are 10 requests/minute, 100 requests/day, 8,000 tokens/minute and 200,000 tokens/day. Actual account limits can vary; check https://console.groq.com/settings/limits. A report that calls the AI twice consumes two requests.
 
 ## 2. Add the key to Supabase Manpower
 Project: `otptuwchthyjgvokldbm`
 
 1. Open https://supabase.com/dashboard/project/otptuwchthyjgvokldbm/settings/functions
-2. Open the Edge Function Secrets section (or Project Settings → Edge Functions → Secrets).
-3. Add a secret:
-   - Name: `OPENAI_API_KEY`
-   - Value: paste the API key copied from OpenAI.
-4. Save.
+2. In Edge Function Secrets, add:
+   - Name: `GROQ_API_KEY`
+   - Value: paste the Groq API key.
+3. Save.
 
 Optional:
-- `OPENAI_MODEL` = `gpt-6.2-sol`
+- `GROQ_MODEL` = `openai/gpt-oss-120b`
 
-Do not create a `SUPABASE_*` secret; that prefix is reserved by Supabase. New Edge Function secrets are available to deployed functions immediately; no redeploy is needed.
+Supabase makes new Edge Function secrets available immediately; no redeploy is needed.
 
 ## 3. Verify
-1. Open the Production Performance Pages app and sign in.
+1. Open the Production Performance Pages app and hard refresh.
 2. Ask: `Tình hình sản xuất hiện tại thế nào?`
-3. The assistant status should show `OpenAI AI`.
+3. Confirm the assistant status displays `Groq Free`.
 4. Follow up: `Line nào thấp nhất? Phân tích Line đó.`
 5. Ask a two-day comparison and confirm the dashboard chart shows both days.
 
-If the UI still says `Chưa cấu hình OPENAI_API_KEY`, check that the secret name is exactly `OPENAI_API_KEY` and that it was saved in the Manpower project above.
-
 ## Security and operational rules
-- The key is read only by the Supabase Edge Function using `Deno.env.get("OPENAI_API_KEY")`.
+- `GROQ_API_KEY` is read only by the Supabase Edge Function using `Deno.env.get("GROQ_API_KEY")`.
 - The key must never be sent to the browser.
 - Existing login/profile approval checks remain in place.
 - The assistant only reads and analyzes data; it does not write operational records.
 - Production and comparison reports exclude Line Auto. Line Auto remains available only for manpower and OT reports.
 - Production Scan is sourced from ERP Output.
+- The old `OPENAI_API_KEY` secret is no longer used by this function. This deployment does not delete it.
