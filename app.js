@@ -1751,3 +1751,5 @@ document.addEventListener('DOMContentLoaded',initProductionAssistant);
 
 
 const assistantDashboardStyle=document.createElement('style');assistantDashboardStyle.textContent=".assistant-dashboard-pages{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px;max-width:100%;}.assistant-dashboard-page{margin:0;min-width:0;}.assistant-dashboard-page img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--border-color,#d9e0e8);background:#eef2f7;}.assistant-dashboard-page figcaption{font-size:12px;opacity:.7;margin-top:4px;text-align:right;}";document.head.append(assistantDashboardStyle);
+
+// AI assistant context and status update; keep this file synchronized with the repository root copy.
