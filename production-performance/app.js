@@ -1729,7 +1729,7 @@ function initProductionAssistant(){
    const dashboard=pending._assistantDashboard;dashboard.replaceChildren();
    pending._assistantImages.forEach((base64,index)=>{const figure=document.createElement('figure');figure.className='assistant-dashboard-page';const image=document.createElement('img');image.src='data:image/png;base64,'+base64;image.alt='Dashboard báo cáo trang '+(index+1);image.loading='lazy';figure.append(image);const caption=document.createElement('figcaption');caption.textContent='Dashboard · Trang '+(index+1)+'/'+pending._assistantImages.length;figure.append(caption);dashboard.append(figure)});
    if(pendingZalo)pendingZalo.disabled=false;
-   status.textContent=(data.ai_mode==='openai'?'OpenAI AI · ':'Chưa cấu hình OPENAI_API_KEY · chế độ dự phòng · ')+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
+   status.textContent=(data.ai_mode==='groq'?'Groq Free · '+(data.model||'')+' · ':'AI · ')+new Date(data.generated_at||Date.now()).toLocaleTimeString('vi-VN');
   }catch(e){pending.querySelector('.assistant-message-body').textContent='Không thể tạo báo cáo: '+e.message;status.textContent='Có lỗi khi truy vấn dữ liệu.'}
   finally{send.disabled=false;messages.scrollTop=messages.scrollHeight;input.focus()}
  };
