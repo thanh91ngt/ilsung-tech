@@ -1721,7 +1721,7 @@ function initProductionAssistant(){
   const pendingZalo=pending.querySelector('.assistant-zalo-send');if(pendingZalo)pendingZalo.disabled=true;
   try{
    const {data,error}=await sb.functions.invoke('production-assistant',{body:{message,history}});
-   if(error){let detail='';try{detail=await error.context?.clone?.text?.()||''}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,500))}
+   if(error){let detail='';try{const raw=await error.context?.clone?.text?.();if(raw){try{const parsed=JSON.parse(raw);detail=parsed?.error||parsed?.message||raw}catch{detail=raw}}}catch{}throw new Error((detail||error.message||'Không gọi được trợ lý').slice(0,700))}
    if(!data?.ok)throw new Error(data?.error||'Không tạo được báo cáo');
    conversation.push({role:'assistant',content:String(data.answer||'')});
    const answerBody=pending.querySelector('.assistant-message-body');if(data.image_only&&Array.isArray(data.images)&&data.images.length){answerBody.textContent='';answerBody.hidden=true}else{answerBody.hidden=false;answerBody.textContent=data.answer||'Chưa có nội dung trả lời.';}
