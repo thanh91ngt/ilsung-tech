@@ -243,7 +243,7 @@ function normalizeProductionLineKey(value){
 function normalizeProductionLineMatch(value){
  const compact=normalizeProductionLineKey(value).replace(/^line\s*/,'line').replace(/\s+/g,'');
  // Chuẩn hóa các cách ERP ghi "Line 12A 01" và cấu hình ghi "Line 12A1".
- let m=compact.match(/^line0*(\d+)([a-z]*)(\d+)$/i);
+ let m=compact.match(/^line0*(\d+)([a-z]+)(\d+)$/i);
  if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase()+String(Number(m[3]));
  m=compact.match(/^line0*(\d+)([a-z]*)$/i);
  if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase();
