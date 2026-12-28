@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v3';
+window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v4';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -1483,7 +1483,8 @@ async function loadErpOutput(){
   const rows=data||[];
   // Model hiển thị lấy từ tab Nhập liệu (perf_lines) theo đúng ngày/ca,
   // không dùng mã Model nội bộ do ERP trả về.
-  window.erpOutputModelByLine={};\n  window.erpOutputLineNameByKey={};
+  window.erpOutputModelByLine={};
+  window.erpOutputLineNameByKey={};
   const {data:dayRow,error:dayError}=await sb.from('perf_days')
    .select('id').eq('production_date',date).eq('shift',shift).maybeSingle();
   if(dayError)throw dayError;
