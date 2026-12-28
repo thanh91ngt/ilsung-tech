@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v4';
+window.__ILSUNG_BUILD_ID='20261228-checkpoint-target-plus5-v1';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -111,9 +111,11 @@ function erpElapsedHoursForLine(line){
  return Math.max(...rows.map(elapsed).filter(v=>v>=0));
 }
 function targetHoursToNow(line,cp){
+ // Each checkpoint is calculated only up to its own scheduled cutoff:
+ // 11:00/23:00 = 3h, 14:00/02:00 = 6h, 16:00/04:00 = 8h.
+ const checkpointElapsed=[3,6,8,9][cp]??0;
  const erpElapsed=erpElapsedHoursForLine(line);
- if(erpElapsed===null)return Math.min(productiveHours(cp,line),productionGoalHours(line));
- const elapsed=Math.min(erpElapsed,9+Number(line.ot_hours||0));
+ const elapsed=Math.min(erpElapsed===null?checkpointElapsed:erpElapsed,checkpointElapsed,9+Number(line.ot_hours||0));
  const baseElapsed=Math.min(elapsed,9);
  const mealDeduction=baseElapsed>=6?Number(line.meal_minutes||0)/60:0;
  const fixedBreakDeduction=baseElapsed>=3?10/60:0;
@@ -121,7 +123,7 @@ function targetHoursToNow(line,cp){
  const overtimeBreakDeduction=Number(line.ot_hours||0)>=2.5&&overtimeElapsed>=2.5?0.5:0;
  return Math.max(0,elapsed-mealDeduction-fixedBreakDeduction-overtimeBreakDeduction);
 }
-function target(cp,line){return Math.floor(Number(line.uph||0)*targetHoursToNow(line,cp))}
+function target(cp,line){return Math.ceil(Number(line.uph||0)*targetHoursToNow(line,cp)*1.05)}
 function productionGoalHours(line){const ot=Number(line.ot_hours||0);const meal=Number(line.meal_minutes||0)/60;const fixedBreak=10/60;const otDeduction=ot>=2.5?0.5:0;return Math.max(0,9-meal-fixedBreak+ot-otDeduction)}
 function productionGoal(line){return Math.floor(Number(line.uph||0)*productionGoalHours(line))}
 function pct(a,b){return b>0?(a/b*100):0}
