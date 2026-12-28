@@ -240,6 +240,15 @@ function sortProductionLines(){lines.sort(compareProductionLines)}
 function normalizeProductionLineKey(value){
  return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(/[.:_-]+$/,'');
 }
+function normalizeProductionLineMatch(value){
+ const compact=normalizeProductionLineKey(value).replace(/^line\\s*/,'line').replace(/\\s+/g,'');
+ // Chuẩn hóa các cách ERP ghi "Line 12A 01" và cấu hình ghi "Line 12A1".
+ let m=compact.match(/^line0*(\\d+)([a-z]*)(\\d+)$/i);
+ if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase()+String(Number(m[3]));
+ m=compact.match(/^line0*(\\d+)([a-z]*)$/i);
+ if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase();
+ return compact;
+}
 function isSupportProductionLineName(value){
  const name=normalizeProductionLineKey(value);
  return name==='vp'||name==='vat lieu';
@@ -454,7 +463,7 @@ async function getTotals(date,shift,completedHours=null){
  const lineGroups=new Map();
  (data||[]).forEach(r=>{
   if(!isDisplayProductionLineName(r.line_name))return;
-  const lineKey=normalizeStageMatch(r.line_name),teamKey=normalizeStageMatch(r.team||'');
+  const lineKey=normalizeProductionLineMatch(r.line_name),teamKey=normalizeStageMatch(r.team||'');
   if(!lineGroups.has(lineKey))lineGroups.set(lineKey,{line:r.line_name,teams:new Map()});
   const lineGroup=lineGroups.get(lineKey);
   if(!lineGroup.teams.has(teamKey))lineGroup.teams.set(teamKey,new Map());
@@ -492,7 +501,7 @@ async function getTotals(date,shift,completedHours=null){
    });
    clusters.forEach(cluster=>cluster.hours.forEach(r=>{lineTotal+=Number(r.output_qty||0)}));
   });
-  totals.set(normalizeStageMatch(group.line),{line:group.line,scan:lineTotal});
+  totals.set(normalizeProductionLineMatch(group.line),{line:group.line,scan:lineTotal});
  });
  return [...totals.values()];
 }
@@ -706,7 +715,7 @@ function latestCheckpointValue(line,field){
 let erpStageSourceRows=[];
 let erpStageSourceStatus='Chưa tải dữ liệu ERP cho ngày/ca hiện tại.';
 function normalizeStageMatch(value){
- return String(value||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ');
+ return normalizeProductionLineMatch(value);
 }
 async function loadErpStageSources(){
  if(!currentDay){erpStageSourceRows=[];erpStageSourceStatus='Chưa chọn ngày/ca.';return}
@@ -1474,7 +1483,7 @@ async function loadErpOutput(){
   const rows=data||[];
   // Model hiển thị lấy từ tab Nhập liệu (perf_lines) theo đúng ngày/ca,
   // không dùng mã Model nội bộ do ERP trả về.
-  window.erpOutputModelByLine={};
+  window.erpOutputModelByLine={};\n  window.erpOutputLineNameByKey={};
   const {data:dayRow,error:dayError}=await sb.from('perf_days')
    .select('id').eq('production_date',date).eq('shift',shift).maybeSingle();
   if(dayError)throw dayError;
@@ -1483,7 +1492,7 @@ async function loadErpOutput(){
     .select('line_name,model').eq('day_id',dayRow.id);
    if(lineError)throw lineError;
    (inputLines||[]).forEach(x=>{
-    const key=normalizeStageMatch(x.line_name);
+    const key=normalizeProductionLineMatch(x.line_name);
     if(key)window.erpOutputModelByLine[key]=String(x.model||'').trim();
    });
   }
