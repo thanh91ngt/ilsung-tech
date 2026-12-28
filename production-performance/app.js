@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261223-auto-resource-only-manpower-ot-v1';
+window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v4';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -104,7 +104,7 @@ function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prod
 function hoursAt(cp){return cp===0?3:cp===1?6:8}
 function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=Number(line.meal_minutes||0)/60;if(cp>=1)h-=10/60;return Math.max(0,h)}
 function erpElapsedHoursForLine(line){
- const rows=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name)&&r.hour_end);
+ const rows=(erpStageSourceRows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===normalizeProductionLineMatch(line.line_name)&&r.hour_end);
  if(!rows.length)return null;
  const start=currentDay?.shift==='day'?8:20;
  const elapsed=r=>{const m=String(r.hour_end).match(/^([0-9]{1,2}):([0-9]{2})/);if(!m)return -1;let mins=Number(m[1])*60+Number(m[2]);if(mins<start*60)mins+=1440;return Math.max(0,(mins-start*60)/60)};
@@ -163,7 +163,7 @@ function previewLineExcel(){
      if(r.every(v=>String(v??'').trim()===''))return;
      const rowNo=headerIndex+i+2,rawName=String(r[cLine]??'').trim();
      if(!rawName)return;
-     const name=/^line\\s*/i.test(rawName)?rawName.replace(/^line\\s*/i,'Line '):'Line '+rawName;
+     const name=/^line\s*/i.test(rawName)?rawName.replace(/^line\s*/i,'Line '):'Line '+rawName;
      const key=name.toLowerCase();
      const model=cModel>=0?String(r[cModel]??'').trim():'';
      const uph=parseExcelNumber(r[cUph],'UPH',rowNo,true);
@@ -239,6 +239,15 @@ function compareProductionLines(a,b){
 function sortProductionLines(){lines.sort(compareProductionLines)}
 function normalizeProductionLineKey(value){
  return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ').replace(/[.:_-]+$/,'');
+}
+function normalizeProductionLineMatch(value){
+ const compact=normalizeProductionLineKey(value).replace(/^line\s*/,'line').replace(/\s+/g,'');
+ // Chuẩn hóa các cách ERP ghi "Line 12A 01" và cấu hình ghi "Line 12A1".
+ let m=compact.match(/^line0*(\d+)([a-z]+)(\d+)$/i);
+ if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase()+String(Number(m[3]));
+ m=compact.match(/^line0*(\d+)([a-z]*)$/i);
+ if(m)return 'line'+String(Number(m[1]))+m[2].toLowerCase();
+ return compact;
 }
 function isSupportProductionLineName(value){
  const name=normalizeProductionLineKey(value);
@@ -356,7 +365,7 @@ function analyzeLineWarnings(){
 }
 function applyLowestLineWarnings(){
  const warnings=analyzeLineWarnings();
- const normalize=value=>String(value||'').trim().replace(/\\s+/g,' ').toLocaleLowerCase('vi');
+ const normalize=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
  document.querySelectorAll('#lineRows tr').forEach(row=>{
   row.classList.remove('line-warning-red','line-warning-orange','line-warning-yellow');
   row.removeAttribute('title');
@@ -384,7 +393,7 @@ function installLowestLineWarnings(){
  applyLowestLineWarnings();
 }
 
-function renderShiftOverview(){const box=$('overviewKpis');if(!box)return;if(!currentDay){$('overviewStatus').textContent='Chưa có ca sản xuất được mở.';return}const shiftName=currentDay.shift==='day'?'Ca ngày':'Ca đêm';$('overviewShiftLabel').textContent=currentDay.production_date+' · '+shiftName+' · Tổng hợp theo dữ liệu đã nhập';const rows=getDisplayProductionLines().map(line=>{let cp=2;for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}const c=line.checkpoints[cp]||{},erpScan=erpOutputForLine(line.line_name);const scan=erpScan===null?0:Number(erpScan);return{line,target:target(cp,line),scan,forecast:forecastFromErp(line,scan)}});const sum=k=>rows.reduce((v,r)=>v+Number(r[k]||0),0),tt=sum('target'),ts=sum('scan'),warnings=analyzeLineWarnings(),open=(lastIssueRows||[]).filter(x=>x.status!=='resolved'),risk=rows.filter(r=>r.forecast<productionGoal(r.line)).length;box.innerHTML=[['Tổng Scan',fmt(ts),'Scan ERP tại mốc cập nhật mới nhất'],['Tổng Target hiện tại',fmt(tt),'Tổng Target theo dữ liệu ERP mới nhất của từng Line'],['% đạt Target',tt?fmt(ts/tt*100)+'%':'—','So sánh Tổng Scan với Tổng Target hiện tại'],['Line sản xuất',fmt(rows.length),'Ngày/ca đang mở'],['Line cần chú ý',fmt(new Set([...open.map(x=>x.line_name),...rows.filter(r=>r.forecast<productionGoal(r.line)).map(r=>r.line.line_name)]).size),'Nguy cơ Target / Stop line']].map(x=>'<div class="kpi"><div class="kpi-label">'+x[0]+'</div><div class="kpi-value">'+x[1]+'</div><div class="kpi-note">'+x[2]+'</div></div>').join('');$('overviewLineCount').textContent=rows.length+' Line';$('overviewLineRows').innerHTML=rows.length?rows.map(r=>{const p=r.target?pct(r.scan,r.target):0,n=warnings.get(String(r.line.line_name||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ')),bad=r.forecast<productionGoal(r.line);return '<tr><td><b>'+esc(r.line.line_name)+'</b></td><td>'+fmt(r.target)+'</td><td>'+fmt(r.scan)+'</td><td>'+(r.target?fmt(p)+'%':'—')+'</td><td>'+fmt(r.forecast)+'</td><td class="'+(n&&n.severity>=3?'overview-status-bad':bad?'overview-status-warn':'overview-status-good')+'">'+(n?(n.severity>=3?'Cần xử lý':'Cần theo dõi'):bad?'Có nguy cơ thiếu':'Theo kế hoạch')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có Line trong ca này.</td></tr>';const stopRoot=$('overviewStopline'),stopUnresolved=open.length,stopDone=(lastIssueRows||[]).filter(x=>x.status==='resolved').length,stopTotal=(lastIssueRows||[]).length;if(stopRoot){stopRoot.classList.toggle('has-open',stopUnresolved>0);$('overviewStopTotal').textContent=fmt(stopTotal);$('overviewStopDone').textContent=fmt(stopDone);$('overviewStopUnresolved').textContent=fmt(stopUnresolved);stopRoot.querySelector('.overview-stopline-head b').textContent=stopUnresolved?stopUnresolved+' Stop line chưa xử lý xong':'Không có Stop line tồn đọng';$('overviewStopFoot').textContent=stopUnresolved?'Ưu tiên kiểm tra: '+[...new Set(open.slice(0,3).map(x=>x.line_name))].map(esc).join(' · '):'Tình trạng ổn định · Không có Stop line tồn đọng';}const alerts=[];if(open.length)alerts.push('<div class="overview-alert danger">'+open.length+' Stop line chưa được xử lý xong. Xem chi tiết tại tab Stop line.</div>');if(risk)alerts.push('<div class="overview-alert warning">'+risk+' Line có dự kiến cuối ca thấp hơn mục tiêu kế hoạch.</div>');warnings.forEach((w,n)=>{if(alerts.length<7)alerts.push('<div class="overview-alert '+(w.severity>=3?'danger':'warning')+'"><b>'+esc(n)+'</b>: '+esc(w.reasons.join(' · '))+'</div>')});$('overviewAlerts').innerHTML=alerts.join('')||'<div class="overview-alert">Chưa phát hiện cảnh báo nổi bật.</div>';const stages=rows.map(r=>({line:r.line.line_name,a:analyzeStages(r.line),summary:stageAnalysisSummary(r.line)})).filter(x=>x.summary.priority>0).sort((a,b)=>b.summary.priority-a.summary.priority||b.a.maxGap-a.a.maxGap).slice(0,6);$('overviewStages').innerHTML=stages.length?stages.map(x=>'<div class="overview-alert '+(x.summary.priority>=3?'danger':'warning')+'"><b>'+esc(x.line)+'</b> · '+esc(x.summary.text)+'</div>').join(''):'<div class="overview-alert">Chưa phát hiện chênh lệch đáng chú ý hoặc chưa có dữ liệu công đoạn.</div>';$('overviewStatus').textContent='Tổng hợp từ ngày/ca đang mở; dữ liệu cập nhật sau khi tải hoặc lưu.'}
+function renderShiftOverview(){const box=$('overviewKpis');if(!box)return;if(!currentDay){$('overviewStatus').textContent='Chưa có ca sản xuất được mở.';return}const shiftName=currentDay.shift==='day'?'Ca ngày':'Ca đêm';$('overviewShiftLabel').textContent=currentDay.production_date+' · '+shiftName+' · Tổng hợp theo dữ liệu đã nhập';const rows=getDisplayProductionLines().map(line=>{let cp=2;for(let i=2;i>=0;i--){const c=line.checkpoints[i]||{};if(Number(c.scan||0)>0||Number(c.machine_press||0)>0){cp=i;break}}const c=line.checkpoints[cp]||{},erpScan=erpOutputForLine(line.line_name);const scan=erpScan===null?0:Number(erpScan);return{line,target:target(cp,line),scan,forecast:forecastFromErp(line,scan)}});const sum=k=>rows.reduce((v,r)=>v+Number(r[k]||0),0),tt=sum('target'),ts=sum('scan'),warnings=analyzeLineWarnings(),open=(lastIssueRows||[]).filter(x=>x.status!=='resolved'),risk=rows.filter(r=>r.forecast<productionGoal(r.line)).length;box.innerHTML=[['Tổng Scan',fmt(ts),'Scan ERP tại mốc cập nhật mới nhất'],['Tổng Target hiện tại',fmt(tt),'Tổng Target theo dữ liệu ERP mới nhất của từng Line'],['% đạt Target',tt?fmt(ts/tt*100)+'%':'—','So sánh Tổng Scan với Tổng Target hiện tại'],['Line sản xuất',fmt(rows.length),'Ngày/ca đang mở'],['Line cần chú ý',fmt(new Set([...open.map(x=>x.line_name),...rows.filter(r=>r.forecast<productionGoal(r.line)).map(r=>r.line.line_name)]).size),'Nguy cơ Target / Stop line']].map(x=>'<div class="kpi"><div class="kpi-label">'+x[0]+'</div><div class="kpi-value">'+x[1]+'</div><div class="kpi-note">'+x[2]+'</div></div>').join('');$('overviewLineCount').textContent=rows.length+' Line';$('overviewLineRows').innerHTML=rows.length?rows.map(r=>{const p=r.target?pct(r.scan,r.target):0,n=warnings.get(String(r.line.line_name||'').trim().toLocaleLowerCase('vi').replace(/\s+/g,' ')),bad=r.forecast<productionGoal(r.line);return '<tr><td><b>'+esc(r.line.line_name)+'</b></td><td>'+fmt(r.target)+'</td><td>'+fmt(r.scan)+'</td><td>'+(r.target?fmt(p)+'%':'—')+'</td><td>'+fmt(r.forecast)+'</td><td class="'+(n&&n.severity>=3?'overview-status-bad':bad?'overview-status-warn':'overview-status-good')+'">'+(n?(n.severity>=3?'Cần xử lý':'Cần theo dõi'):bad?'Có nguy cơ thiếu':'Theo kế hoạch')+'</td></tr>'}).join(''):'<tr><td colspan="6" class="muted">Chưa có Line trong ca này.</td></tr>';const stopRoot=$('overviewStopline'),stopUnresolved=open.length,stopDone=(lastIssueRows||[]).filter(x=>x.status==='resolved').length,stopTotal=(lastIssueRows||[]).length;if(stopRoot){stopRoot.classList.toggle('has-open',stopUnresolved>0);$('overviewStopTotal').textContent=fmt(stopTotal);$('overviewStopDone').textContent=fmt(stopDone);$('overviewStopUnresolved').textContent=fmt(stopUnresolved);stopRoot.querySelector('.overview-stopline-head b').textContent=stopUnresolved?stopUnresolved+' Stop line chưa xử lý xong':'Không có Stop line tồn đọng';$('overviewStopFoot').textContent=stopUnresolved?'Ưu tiên kiểm tra: '+[...new Set(open.slice(0,3).map(x=>x.line_name))].map(esc).join(' · '):'Tình trạng ổn định · Không có Stop line tồn đọng';}const alerts=[];if(open.length)alerts.push('<div class="overview-alert danger">'+open.length+' Stop line chưa được xử lý xong. Xem chi tiết tại tab Stop line.</div>');if(risk)alerts.push('<div class="overview-alert warning">'+risk+' Line có dự kiến cuối ca thấp hơn mục tiêu kế hoạch.</div>');warnings.forEach((w,n)=>{if(alerts.length<7)alerts.push('<div class="overview-alert '+(w.severity>=3?'danger':'warning')+'"><b>'+esc(n)+'</b>: '+esc(w.reasons.join(' · '))+'</div>')});$('overviewAlerts').innerHTML=alerts.join('')||'<div class="overview-alert">Chưa phát hiện cảnh báo nổi bật.</div>';const stages=rows.map(r=>({line:r.line.line_name,a:analyzeStages(r.line),summary:stageAnalysisSummary(r.line)})).filter(x=>x.summary.priority>0).sort((a,b)=>b.summary.priority-a.summary.priority||b.a.maxGap-a.a.maxGap).slice(0,6);$('overviewStages').innerHTML=stages.length?stages.map(x=>'<div class="overview-alert '+(x.summary.priority>=3?'danger':'warning')+'"><b>'+esc(x.line)+'</b> · '+esc(x.summary.text)+'</div>').join(''):'<div class="overview-alert">Chưa phát hiện chênh lệch đáng chú ý hoặc chưa có dữ liệu công đoạn.</div>';$('overviewStatus').textContent='Tổng hợp từ ngày/ca đang mở; dữ liệu cập nhật sau khi tải hoặc lưu.'}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function ensureDay(){let d=$('prodDate').value,shift=$('shift').value;if(!d)return null;let {data,error}=await sb.from('perf_days').select('*').eq('production_date',d).eq('shift',shift).maybeSingle();if(error)throw error;if(!data){if(isViewerUser)return null;let r=await sb.from('perf_days').insert({production_date:d,shift}).select().single();if(r.error)throw r.error;data=r.data}return data}
 async function loadDay(){
@@ -454,7 +463,7 @@ async function getTotals(date,shift,completedHours=null){
  const lineGroups=new Map();
  (data||[]).forEach(r=>{
   if(!isDisplayProductionLineName(r.line_name))return;
-  const lineKey=normalizeStageMatch(r.line_name),teamKey=normalizeStageMatch(r.team||'');
+  const lineKey=normalizeProductionLineMatch(r.line_name),teamKey=normalizeStageMatch(r.team||'');
   if(!lineGroups.has(lineKey))lineGroups.set(lineKey,{line:r.line_name,teams:new Map()});
   const lineGroup=lineGroups.get(lineKey);
   if(!lineGroup.teams.has(teamKey))lineGroup.teams.set(teamKey,new Map());
@@ -492,7 +501,7 @@ async function getTotals(date,shift,completedHours=null){
    });
    clusters.forEach(cluster=>cluster.hours.forEach(r=>{lineTotal+=Number(r.output_qty||0)}));
   });
-  totals.set(normalizeStageMatch(group.line),{line:group.line,scan:lineTotal});
+  totals.set(normalizeProductionLineMatch(group.line),{line:group.line,scan:lineTotal});
  });
  return [...totals.values()];
 }
@@ -706,7 +715,7 @@ function latestCheckpointValue(line,field){
 let erpStageSourceRows=[];
 let erpStageSourceStatus='Chưa tải dữ liệu ERP cho ngày/ca hiện tại.';
 function normalizeStageMatch(value){
- return String(value||'').trim().toLocaleLowerCase('vi').replace(/\\s+/g,' ');
+ return normalizeProductionLineMatch(value);
 }
 async function loadErpStageSources(){
  if(!currentDay){erpStageSourceRows=[];erpStageSourceStatus='Chưa chọn ngày/ca.';return}
@@ -722,8 +731,8 @@ async function loadErpStageSources(){
   : 'ERP OUTPUT chưa có dữ liệu cho ngày/ca đang mở.';
 }
 function erpScanAtCheckpoint(line,cp){
- const key=normalizeStageMatch(line?.line_name);
- const matched=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===key);
+ const key=normalizeProductionLineMatch(line?.line_name);
+ const matched=(erpStageSourceRows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===key);
  if(!matched.length)return null;
  const cutoff=hoursAt(cp);
  const shiftStart=currentDay?.shift==='day'?8:20;
@@ -732,10 +741,10 @@ function erpScanAtCheckpoint(line,cp){
 }
 function applyErpStageSources(line){
  if(!line.stageActuals)line.stageActuals={};
- const lineKey=normalizeStageMatch(line.line_name);
+ const lineKey=normalizeProductionLineMatch(line.line_name);
  // ERP lưu Model dưới dạng mã nội bộ, còn tab Nhập liệu có thể hiển thị tên Model.
  // Ghép theo Line và cộng tất cả Model/Team/khung giờ để không làm mất dữ liệu.
- const matched=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===lineKey);
+ const matched=erpStageSourceRows.filter(r=>normalizeProductionLineMatch(r.line_name)===lineKey);
  if(!matched.length){
   line.stageActuals['Input']=null;
   line.stageActuals['Scan']=null;
@@ -967,8 +976,8 @@ function exportProductionRecovery(){
  a.href=url;a.download='production-recovery-'+(currentDay?.production_date||$('prodDate').value)+'.csv';a.click();URL.revokeObjectURL(url);
 }
 function erpOutputForLine(lineName, rows=erpStageSourceRows){
- const key=normalizeStageMatch(lineName);
- const matched=(rows||[]).filter(r=>normalizeStageMatch(r.line_name)===key);
+ const key=normalizeProductionLineMatch(lineName);
+ const matched=(rows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===key);
  if(!matched.length)return null;
  return matched.reduce((sum,r)=>sum+Number(r.output_qty||0),0);
 }
@@ -979,7 +988,7 @@ function getLatestScan(line){
  return {cp:2,actual};
 }
 function forecastFromErp(line,actual){
- const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name));
+ const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name));
  if(!rows.length)return actual;
  const totalProductive=productionGoalHours(line);
  const mealHours=Number(line.meal_minutes||0)/60;
@@ -1008,7 +1017,7 @@ function riskRemainingHours(line){
  // ERP hour_start/hour_end là kiểu TIME, ví dụ "04:00:00", không phải timestamp.
  // Tính bằng phút trong ngày để tránh Date("05:00:00") không hợp lệ.
  const rows=erpStageSourceRows
-  .filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name))
+  .filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name))
   .sort((a,b)=>Number(b.hour_index||0)-Number(a.hour_index||0));
  const latestRow=rows[0];
  const timeToMinutes=value=>{
@@ -1475,6 +1484,7 @@ async function loadErpOutput(){
   // Model hiển thị lấy từ tab Nhập liệu (perf_lines) theo đúng ngày/ca,
   // không dùng mã Model nội bộ do ERP trả về.
   window.erpOutputModelByLine={};
+  window.erpOutputLineNameByKey={};
   const {data:dayRow,error:dayError}=await sb.from('perf_days')
    .select('id').eq('production_date',date).eq('shift',shift).maybeSingle();
   if(dayError)throw dayError;
@@ -1483,7 +1493,7 @@ async function loadErpOutput(){
     .select('line_name,model').eq('day_id',dayRow.id);
    if(lineError)throw lineError;
    (inputLines||[]).forEach(x=>{
-    const key=normalizeStageMatch(x.line_name);
+    const key=normalizeProductionLineMatch(x.line_name);
     if(key)window.erpOutputModelByLine[key]=String(x.model||'').trim();
    });
   }
