@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v1';
+window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v2';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -104,7 +104,7 @@ function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prod
 function hoursAt(cp){return cp===0?3:cp===1?6:8}
 function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=Number(line.meal_minutes||0)/60;if(cp>=1)h-=10/60;return Math.max(0,h)}
 function erpElapsedHoursForLine(line){
- const rows=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name)&&r.hour_end);
+ const rows=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name)&&r.hour_end);
  if(!rows.length)return null;
  const start=currentDay?.shift==='day'?8:20;
  const elapsed=r=>{const m=String(r.hour_end).match(/^([0-9]{1,2}):([0-9]{2})/);if(!m)return -1;let mins=Number(m[1])*60+Number(m[2]);if(mins<start*60)mins+=1440;return Math.max(0,(mins-start*60)/60)};
@@ -731,8 +731,8 @@ async function loadErpStageSources(){
   : 'ERP OUTPUT chưa có dữ liệu cho ngày/ca đang mở.';
 }
 function erpScanAtCheckpoint(line,cp){
- const key=normalizeStageMatch(line?.line_name);
- const matched=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===key);
+ const key=normalizeProductionLineMatch(line?.line_name);
+ const matched=(erpStageSourceRows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===key);
  if(!matched.length)return null;
  const cutoff=hoursAt(cp);
  const shiftStart=currentDay?.shift==='day'?8:20;
@@ -741,10 +741,10 @@ function erpScanAtCheckpoint(line,cp){
 }
 function applyErpStageSources(line){
  if(!line.stageActuals)line.stageActuals={};
- const lineKey=normalizeStageMatch(line.line_name);
+ const lineKey=normalizeProductionLineMatch(line.line_name);
  // ERP lưu Model dưới dạng mã nội bộ, còn tab Nhập liệu có thể hiển thị tên Model.
  // Ghép theo Line và cộng tất cả Model/Team/khung giờ để không làm mất dữ liệu.
- const matched=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===lineKey);
+ const matched=erpStageSourceRows.filter(r=>normalizeProductionLineMatch(r.line_name)===lineKey);
  if(!matched.length){
   line.stageActuals['Input']=null;
   line.stageActuals['Scan']=null;
@@ -977,7 +977,7 @@ function exportProductionRecovery(){
 }
 function erpOutputForLine(lineName, rows=erpStageSourceRows){
  const key=normalizeStageMatch(lineName);
- const matched=(rows||[]).filter(r=>normalizeStageMatch(r.line_name)===key);
+ const matched=(rows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===key);
  if(!matched.length)return null;
  return matched.reduce((sum,r)=>sum+Number(r.output_qty||0),0);
 }
@@ -988,7 +988,7 @@ function getLatestScan(line){
  return {cp:2,actual};
 }
 function forecastFromErp(line,actual){
- const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name));
+ const rows=erpStageSourceRows.filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name));
  if(!rows.length)return actual;
  const totalProductive=productionGoalHours(line);
  const mealHours=Number(line.meal_minutes||0)/60;
@@ -1017,7 +1017,7 @@ function riskRemainingHours(line){
  // ERP hour_start/hour_end là kiểu TIME, ví dụ "04:00:00", không phải timestamp.
  // Tính bằng phút trong ngày để tránh Date("05:00:00") không hợp lệ.
  const rows=erpStageSourceRows
-  .filter(r=>normalizeStageMatch(r.line_name)===normalizeStageMatch(line.line_name))
+  .filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name))
   .sort((a,b)=>Number(b.hour_index||0)-Number(a.hour_index||0));
  const latestRow=rows[0];
  const timeToMinutes=value=>{
