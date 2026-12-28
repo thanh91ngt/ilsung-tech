@@ -1,4 +1,4 @@
-window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v2';
+window.__ILSUNG_BUILD_ID='20261228-erp-line-alias-normalization-v3';
 
 // Zalo Bot scheduled report administration (Admin-only; RLS enforced by public.is_admin()).
 
@@ -104,7 +104,7 @@ function applyOperationalShiftDefaults(){const v=getProductionShiftNow();$('prod
 function hoursAt(cp){return cp===0?3:cp===1?6:8}
 function productiveHours(cp,line){let h=hoursAt(cp);if(cp>=1)h-=Number(line.meal_minutes||0)/60;if(cp>=1)h-=10/60;return Math.max(0,h)}
 function erpElapsedHoursForLine(line){
- const rows=(erpStageSourceRows||[]).filter(r=>normalizeStageMatch(r.line_name)===normalizeProductionLineMatch(line.line_name)&&r.hour_end);
+ const rows=(erpStageSourceRows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===normalizeProductionLineMatch(line.line_name)&&r.hour_end);
  if(!rows.length)return null;
  const start=currentDay?.shift==='day'?8:20;
  const elapsed=r=>{const m=String(r.hour_end).match(/^([0-9]{1,2}):([0-9]{2})/);if(!m)return -1;let mins=Number(m[1])*60+Number(m[2]);if(mins<start*60)mins+=1440;return Math.max(0,(mins-start*60)/60)};
@@ -976,7 +976,7 @@ function exportProductionRecovery(){
  a.href=url;a.download='production-recovery-'+(currentDay?.production_date||$('prodDate').value)+'.csv';a.click();URL.revokeObjectURL(url);
 }
 function erpOutputForLine(lineName, rows=erpStageSourceRows){
- const key=normalizeStageMatch(lineName);
+ const key=normalizeProductionLineMatch(lineName);
  const matched=(rows||[]).filter(r=>normalizeProductionLineMatch(r.line_name)===key);
  if(!matched.length)return null;
  return matched.reduce((sum,r)=>sum+Number(r.output_qty||0),0);
