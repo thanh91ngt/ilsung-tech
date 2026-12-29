@@ -33,9 +33,15 @@ function shiftDate(text:string, now:any) {
     } else {
       date = explicit[3]+"-"+explicit[2].padStart(2,"0")+"-"+explicit[1].padStart(2,"0");
     }
-  } else if (s.includes("hôm qua")||s.includes("hom qua")||s.includes("yesterday")) {
-    const d=new Date(date+"T12:00:00+07:00"); d.setDate(d.getDate()-1);
-    date=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+  } else {
+    // Short Vietnamese date DD/MM (e.g. 28/12) uses the current Vietnam-local year.
+    const shortDate=text.match(/\b(\d{1,2})[\/.-](\d{1,2})\b(?![\/.-]\d{2,4})/);
+    if(shortDate){
+      date=now.date.slice(0,4)+"-"+shortDate[2].padStart(2,"0")+"-"+shortDate[1].padStart(2,"0");
+    } else if (s.includes("hôm qua")||s.includes("hom qua")||s.includes("yesterday")) {
+      const d=new Date(date+"T12:00:00+07:00"); d.setDate(d.getDate()-1);
+      date=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+    }
   }
   let shift = (s.includes("ca ngày")||s.includes("ca ngay")||s.includes("ca sáng")||s.includes("ca sang")||s.includes("day shift")) ? "day" :
               (s.includes("ca đêm")||s.includes("ca dem")||s.includes("night shift")) ? "night" :
@@ -542,7 +548,11 @@ Deno.serve(async(req:Request)=>{
   const body=await req.json(),message=String(body?.message||"").trim(),history=Array.isArray(body?.history)?body.history.slice(-8).filter((x:any)=>x&&["user","assistant"].includes(x.role)&&typeof x.content==="string").map((x:any)=>({role:x.role,content:x.content.slice(0,1200)})):[];
   if(!message)return Response.json({ok:false,error:"Bạn chưa nhập câu hỏi."},{status:400,headers:cors});
   if(message.length>2000)return Response.json({ok:false,error:"Câu hỏi tối đa 2.000 ký tự."},{status:400,headers:cors});
-  const aiResult=await groqAnswerQuery(message,history);
+  // Explicit report requests use the current message only; chat history cannot override its shift/date.
+  const explicitDataRequest=/(báo cáo|bao cao|tổng hợp|tong hop|so sánh|so sanh|phân tích|phan tich)/i.test(message)
+    && /(nhân lực|nhan luc|manpower|sản xuất|san xuat|output|target|scan|stop line|sự cố|su co|OT|tăng ca|tang ca)/i.test(message);
+  const directAnswer=explicitDataRequest?await answerQuery(message,[]):null;
+  const aiResult=explicitDataRequest?{answer:directAnswer,reportText:directAnswer}:await groqAnswerQuery(message,history);
   const answer=aiResult.answer;
   const dashboardSource=aiResult.reportText||answer;
   const images=answer.startsWith("📌 KẾT QUẢ CÂU HỎI")||answer.startsWith("📌 PHÂN TÍCH")?[]:await buildAssistantDashboard(dashboardSource);
