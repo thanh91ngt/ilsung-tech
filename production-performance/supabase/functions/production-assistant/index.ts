@@ -37,7 +37,7 @@ function shiftDate(text:string, now:any) {
     const d=new Date(date+"T12:00:00+07:00"); d.setDate(d.getDate()-1);
     date=new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
   }
-  let shift = (s.includes("ca ngày")||s.includes("ca ngay")||s.includes("day shift")) ? "day" :
+  let shift = (s.includes("ca ngày")||s.includes("ca ngay")||s.includes("ca sáng")||s.includes("ca sang")||s.includes("day shift")) ? "day" :
               (s.includes("ca đêm")||s.includes("ca dem")||s.includes("night shift")) ? "night" :
               requested ? ((requested.hour>=20||requested.hour<8)?"night":"day") :
               ((now.hour>=20||now.hour<8)?"night":"day");
@@ -470,10 +470,10 @@ async function groqAnswerQuery(message:string,history:any[]=[]){
   else reportText=await answerQuery(query,history);
   callOutputs.push({type:"function_call_output",call_id:c.call_id,output:reportText});
  }
- const secondInput=[...input,...(first.output||[]),...callOutputs];
- const second=await call({model:GROQ_MODEL,instructions:AI_INSTRUCTIONS,input:secondInput,max_output_tokens:1200});
- const answer=extractText(second)||("Đã truy vấn dữ liệu thực tế. Dưới đây là kết quả nguồn dữ liệu:\n"+reportText);
- return {answer,reportText,usedAI:true};
+ // Trả thẳng kết quả đã truy vấn từ Supabase. Không gọi Groq lần hai:
+ // Groq có thể tự phát sinh function_call dù tool_choice mặc định là none,
+ // khiến Edge Function trả HTTP 500 sau khi dữ liệu đã được truy vấn thành công.
+ return {answer:reportText,reportText,usedAI:true};
 }
 
 const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Content-Type":"application/json"};
